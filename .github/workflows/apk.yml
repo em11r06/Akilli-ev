@@ -17,6 +17,7 @@ jobs:
           gradle-version: '8.7'
       - run: unzip -q AkilliOdaPro_kaynak.zip
       - run: sed -i 's/isMinifyEnabled/minifyEnabled/' project/app/build.gradle
+      - run: sed -i 's/bAyar{position:/bAyar{z-index:2;position:/' project/app/src/main/assets/index.html
       - run: gradle -p project :app:assembleDebug
       - uses: actions/upload-artifact@v6
         with:
