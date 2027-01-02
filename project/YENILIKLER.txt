@@ -1,4 +1,3 @@
-Alkış baştan yazıldı: kapı, klavye, konuşma gibi seslere aldanmaz
-Alkışını öğret: uygulama senin alkışını tanır
-Işığı en son neyin değiştirdiği listelenir
-Güncelleme düzeltildi
+Öğrettikten sonra alkışı algılamama düzeltildi (alkışını bir kez daha öğret)
+Hemen tekrar alkışlayınca yok sayma düzeltildi
+Duyduğu her sesi alkışa ne kadar benzettiğini canlı gösterir

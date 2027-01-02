@@ -59,7 +59,7 @@ object SesYonetici : Ses.Bildir {
             .put("ogrendi", it.contains(ORNEK))
     }
 
-    private const val ORNEK = "alkisim1"
+    private const val ORNEK = "alkisim2"
     private fun ornek(c: Context): FloatArray? = PrizKontrol.ayarlar(c).getString(ORNEK, null)?.let { s ->
         try { s.split(",").map { it.toFloat() }.toFloatArray() } catch (e: NumberFormatException) { null }
     }

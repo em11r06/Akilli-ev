@@ -128,9 +128,9 @@ class Ses implements Dinleyici.Olay {
     public void ciftAlkis() { if (alkis) gonder("alkis2", ""); }
     public void tekAlkis() { if (alkis) gonder("alkis1", ""); }
     public void ilkAlkis() { if (alkis) gonder("alkis0", ""); }
+    public void vurus(double benzer, boolean sayildi) { if (alkis) gonder("vurus", Math.round(benzer * 100) + ":" + (sayildi ? 1 : 0)); }
     public void ogretim(int kac, boolean bitti, float[] ornek) {
         if (!bitti) { gonder("ogret", "" + kac); return; }
-        if (ornek == null) { gonder("ogret", "olmadi"); return; }
         StringBuilder s = new StringBuilder();
         for (float v : ornek) s.append(s.length() == 0 ? "" : ",").append(v);
         gonder("ornek", s.toString());

@@ -83,7 +83,7 @@ main{padding:14px 16px 28px;max-width:560px;margin:auto}
 <button id="konus">Bas ve söyle: “kırmızı ışık”</button>
 <div class="satir"><div><b>Arka planda algıla</b><small>El, alkış ve ses ekran kilitliyken de çalışır. Evden çıkınca uyur.</small><small id="dPil"></small><small id="dSon"></small></div><button class="anahtar" role="switch" id="aArka" aria-label="Arka planda algıla"></button></div>
 <div class="satir"><div><b>Açık avuç → aç · Yumruk → kapat</b><small id="dKam">Bekliyor</small></div><button class="anahtar" role="switch" id="aKam" aria-label="Kamera"></button></div>
-<div class="satir"><div><b>Çift alkış → ışık</b><small id="dAlkis">Bekliyor</small></div><button class="anahtar" role="switch" id="aAlkis" aria-label="Alkış dinleme"></button></div>
+<div class="satir"><div><b>Çift alkış → ışık</b><small id="dAlkis">Bekliyor</small><small id="dVurus"></small></div><button class="anahtar" role="switch" id="aAlkis" aria-label="Alkış dinleme"></button></div>
 <div class="satir"><div><b id="ogBas">Alkışını öğret</b><small id="ogYazi">Sadece senin alkışını tanısın, başka seslere aldanmasın</small></div><button class="dugme" id="bOgret">Öğret</button></div>
 <div class="satir"><div><b>Işığı en son ne değiştirdi</b><small id="gecmis" style="white-space:pre-line">Henüz kayıt yok</small></div></div>
 <div class="satir"><div><b>Ses → ışık ve priz</b><small id="dSes">Bekliyor</small></div><button class="anahtar" role="switch" id="aSes" aria-label="Sürekli ses dinleme"></button></div>
@@ -155,6 +155,7 @@ window.olay=(t,d)=>{
  if(t==='alkis0')$('ne').textContent='1. alkışı duydum, ikinciyi bekliyorum…';
  else if(t==='alkis1')$('ne').textContent='İkinci alkışı duyamadım.'+(sesA.ogrendi?' Biraz daha sert alkışla':' Aşağıdan alkışını öğretirsen çok daha iyi tanır');
  else if(t==='ogret')ogretOlay(d);
+ else if(t==='vurus'){const[y,s]=d.split(':');$('dVurus').textContent=`Son duyduğum ses: alkışa %${y} benziyor, ${s==='1'?'saydım':'saymadım'} · ${new Date().toLocaleTimeString('tr')}`}
  else if(t==='alkis2')$('ne').textContent='Çift alkış…';
  else if(t==='duyulan')$('duyulan').textContent=d?`Duyduğum: “${d}”`:'';
  else if(t==='dAlkis'||t==='dSes')$(t).textContent=d;
@@ -166,11 +167,10 @@ let ogr=0;const ogYaz=m=>$('ogYazi').textContent=m;
 function ogCiz(m){$('bOgret').textContent=ogr?'Vazgeç':sesA.ogrendi?'Unut':'Öğret';$('ogBas').textContent=ogr?'Alkışla':sesA.ogrendi?'Alkışını tanıyor':'Alkışını öğret';ogYaz(m||(sesA.ogrendi?'Kaçırıyorsa Unut’a basıp yeniden öğret':'Sadece senin alkışını tanısın, başka seslere aldanmasın'))}
 function ogBit(m){clearTimeout(ogr);ogr=0;ogCiz(m)}
 const ogSure=()=>{clearTimeout(ogr);ogr=setTimeout(()=>{Y.alkisOgret(false);ogBit('Yeterince alkış duyamadım. Telefona biraz yaklaşıp tekrar dene')},25000)};
-function ogretOlay(d){if(d==='tamam'){sesA.ogrendi=true;ogBit('Öğrendi ✓ Artık iki kez alkışla');return}
- if(d==='olmadi'){ogBit('Alkışlar birbirine benzemedi. Sessizken, hep aynı şekilde alkışlayıp tekrar dene');return}
+function ogretOlay(d){if(d==='tamam'){sesA.ogrendi=true;ogBit('Öğrendi ✓ Şimdi dene: iki kez alkışla');return}
  if(d==='mikrofon'){ogBit('Mikrofon kapalı ya da evde değilsin. “Çift alkış”ı açıp tekrar dene');return}
- if(ogr){ogSure();ogYaz(`${d} / 8 alkış duydum`)}}
-$('bOgret').onclick=()=>{if(!Y)return;if(ogr){Y.alkisOgret(false);ogBit()}else if(sesA.ogrendi){sesA.ogrendi=false;Y.alkisUnut();ogCiz()}else{ogSure();ogCiz('Telefon her zamanki yerinde dursun. Sen de her zamanki yerinden 8 kez, birer saniye arayla alkışla');Y.alkisOgret(true)}};
+ if(ogr){ogSure();ogYaz(`${d} / 8 vuruş duydum`)}}
+$('bOgret').onclick=()=>{if(!Y)return;if(ogr){Y.alkisOgret(false);ogBit()}else if(sesA.ogrendi){sesA.ogrendi=false;Y.alkisUnut();ogCiz()}else{ogSure();ogCiz('Telefon her zamanki yerinde dursun. Işığı açarkenki gibi çift alkışla, bunu 4 kez yap (toplam 8 vuruş)');Y.alkisOgret(true)}};
 ogCiz();
 // --- Işığın geçmişi ---
 function gecmisCiz(){if(!Y)return;const l=JSON.parse(Y.isikGecmis());if(l.length)$('gecmis').textContent=l.map(x=>new Date(x.t).toLocaleString('tr',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · '+x.ne).join('\n')}

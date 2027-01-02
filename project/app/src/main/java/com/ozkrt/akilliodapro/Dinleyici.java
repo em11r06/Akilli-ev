@@ -7,7 +7,9 @@ public class Dinleyici {
         void tekAlkis();
         void ilkAlkis();
         void konusma(short[] pcm);
-        /** Alkış öğretilirken: kaçıncı vuruş; bitince örnek (vuruşlar birbirine benzemediyse null). */
+        /** Duyulan her belirgin vuruş: alkışa benzerliği (0-1) ve sayıldı mı. */
+        default void vurus(double benzer, boolean alkis) {}
+        /** Alkış öğretilirken: kaçıncı vuruş; bitince bütün örnekler. */
         default void ogretim(int kac, boolean bitti, float[] ornek) {}
     }
 
@@ -84,7 +86,7 @@ public class Dinleyici {
                 boolean guclu = adayDb > esik && adayDb > zeminY + ustu;
                 float[] f = guclu || izle != null ? Alkis.oznitelik(halka, yazilan, (int) ((n - k + 1) * HOP)) : null;
                 if (izle != null && guclu) izle.aday(k, adayDb, f);
-                if (ogrenilen != null) { if (guclu) ogret(k, f); return; }
+                if (ogrenilen != null) { if (guclu) ogret(k, adayDb, f); return; }
                 vurus(k, adayDb, guclu ? alkis.olasilik(f) : 0);
             }
         }
@@ -103,20 +105,25 @@ public class Dinleyici {
     private volatile java.util.List<float[]> ogrenilen;
     private long sonOgrenilen;
 
-    public void benimAlkisim(float[] o) { alkis.benimki(o); kisisel = o != null; }
+    public void benimAlkisim(float[] o) { kisisel = alkis.benimki(o); }
     private volatile boolean kisisel;
     public void ogretmeye(boolean basla) { ogrenilen = basla ? new java.util.ArrayList<>() : null; alkis1 = alkis2 = -1; }
 
-    private void ogret(long k, float[] f) {
+    private double sonOgrenilenDb;
+    private void ogret(long k, double db, float[] f) {
         java.util.List<float[]> l = ogrenilen;
-        if (l == null || (!l.isEmpty() && k - sonOgrenilen < 30)) return;      // yankıyı ikinci alkış sayma
-        sonOgrenilen = k; l.add(f);
+        if (l == null) return;
+        // alkışın yankısını ya da elin sonraki tıkırtısını ayrı alkış sayma
+        if (!l.isEmpty() && (k - sonOgrenilen < 18 || (k - sonOgrenilen < 40 && db < sonOgrenilenDb - 10))) return;
+        sonOgrenilen = k; sonOgrenilenDb = db; l.add(f);
         boolean bitti = l.size() >= OGRETIM;
-        if (bitti) ogrenilen = null;
-        olay.ogretim(l.size(), bitti, bitti ? Alkis.ogren(l) : null);
+        float[] o = null;
+        if (bitti) { ogrenilen = null; o = new float[l.size() * Alkis.OZ]; for (int i = 0; i < l.size(); i++) System.arraycopy(l.get(i), 0, o, i * Alkis.OZ, Alkis.OZ); }
+        olay.ogretim(l.size(), bitti, o);
     }
     private long sonAday = -100; private double db2, p1;
     private final long[] vuruslar = new long[8]; private int vurusNo = 0;
+    private final long[] alkislar = new long[4]; private int alkisNo = 0;
     private int ara() { return hassasiyet == 0 ? 80 : hassasiyet == 1 ? 95 : 110; }   // iki alkış arası en çok (10 ms)
 
     /** Testte her adayın özniteliklerini almak için. */
@@ -129,7 +136,10 @@ public class Dinleyici {
         double tek = (kisisel ? ESIK_K : ESIK)[hassasiyet], cift = (kisisel ? CIFT_K : CIFT)[hassasiyet];
         int once = 0;                                               // son 1,5 sn'deki başka vuruşlar: klavye, müzik, konuşma
         for (long x : vuruslar) if (x > 0 && k - x <= 150 && x != alkis1) once++;
-        vuruslar[vurusNo++ % vuruslar.length] = k;
+        int alk = 0; for (long x : alkislar) if (x > 0 && k - x <= 200 && x != alkis1) alk++;
+        if (p < tek) vuruslar[vurusNo++ % vuruslar.length] = k;     // önceki alkışlar yeni denemeyi engellemez
+        else alkislar[alkisNo++ % alkislar.length] = k;
+        if (p > 0) olay.vurus(p, p >= tek);
         if (alkis2 >= 0) { if (db > Math.min(db1, db2) - 12) alkis1 = alkis2 = -1; return; }   // 3. vuruş
         if (p < tek) { if (alkis1 >= 0 && db > db1 - 12) alkis1 = -1; return; }                  // alkış değil
         if (alkis1 >= 0) {
@@ -140,7 +150,7 @@ public class Dinleyici {
             alkis1 = -1;
             if (a < 18) return;
         }
-        if (once > (hassasiyet == 2 ? 1 : 0)) return;
+        if (once > (hassasiyet == 2 ? 1 : 0) || alk > 2) return;        // ikiden çoksa ritim ya da alkış tufanıdır
         alkis1 = k; db1 = db; p1 = p; olay.ilkAlkis();
     }
     static double[] ESIK = {.25, .12, .05}, CIFT = {.4, .25, .12}, ESIK_K = {.6, .45, .3}, CIFT_K = {.75, .6, .4};

@@ -50,40 +50,55 @@ final class Alkis {
         return g;
     }
 
-    /** Kullanıcının öğrettiği kendi alkışı; yoksa null. Son sayı, ağın bu alkışlara verdiği ortalama puandır. */
-    private volatile float[] benim;
-    void benimki(float[] o) { benim = o != null && o.length == OZ + 1 ? o : null; }
+    /** Kullanıcının öğrettiği alkışlar (her biri OZ sayı) ve onlardan çıkan ölçüler. */
+    private static final class Ornek { double[] orta; double genis, puan, pay; }
+    private volatile Ornek benim;
+
+    /** Öğretilen örnekler arka arkaya dizilidir; null ya da bozuksa genel tanımaya dönülür. */
+    boolean benimki(float[] o) {
+        benim = null;
+        if (o == null || o.length < 4 * OZ || o.length % OZ != 0) return false;
+        int n = o.length / OZ;
+        java.util.List<double[]> v = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) { double[] f = new double[OZ]; for (int j = 0; j < OZ; j++) f[j] = o[i * OZ + j]; v.add(f); }
+        final double[] ilk = orta(v, -1);
+        v.sort((x, y) -> Double.compare(uzaklik(x, ilk), uzaklik(y, ilk)));
+        v = v.subList(0, Math.max(3, n * 3 / 4));                        // aykırı vuruşlar (kapı, tıkırtı) atılır
+        Ornek b = new Ornek(); b.orta = orta(v, -1);
+        double[] u = new double[v.size()], g = new double[v.size()];
+        double top = 0;
+        for (int i = 0; i < u.length; i++) { u[i] = uzaklik(v.get(i), orta(v, i)); g[i] = ag(v.get(i)); top += u[i] / u.length; b.puan += g[i] / u.length; }
+        b.genis = Math.max(1, Math.min(GENIS, top / 1.1));                // alkışları değişkense o kadar hoşgörülü
+        double az = 99; for (int i = 0; i < u.length; i++) az = Math.min(az, ham(b, u[i], g[i]));
+        b.pay = Math.max(0, Math.min(PAY, .8 - az));                     // kendi öğrettiği alkışlar mutlaka geçmeli
+        benim = b; return true;
+    }
+    static double GENIS = 2.5, PAY = 4, KAYMA = 1, ORTA_PUAN = 1;
+
+    boolean kisisel() { return benim != null; }
 
     double olasilik(float[] f) {
         double p = AlkisAgi.hesapla(f);
-        float[] b = benim;
-        return b == null ? p : 1 / (1 + Math.exp(-(.265 * puan(p) - 1.48 * uzaklik(f, b) + 5.75)));
+        Ornek b = benim;
+        if (b == null) return p;
+        double[] d = new double[OZ]; for (int i = 0; i < OZ; i++) d[i] = f[i];
+        // genel tanımanın kabul ettiği alkış öğretince de kabul edilir: öğretmek hiçbir zaman kötüleştirmez
+        double l = Math.max(ham(b, uzaklik(d, b.orta), puan(p)) + b.pay, puan(p) + KAYMA);
+        return 1 / (1 + Math.exp(-l));
     }
 
+    private static double ham(Ornek b, double uzak, double g) { return .265 * (g - Math.min(0, b.puan - ORTA_PUAN)) - 1.48 * uzak / b.genis + 5.75; }
     private static double puan(double p) { p = Math.min(1 - 1e-4, Math.max(1e-4, p)); return Math.log(p / (1 - p)); }
+    private static double ag(double[] d) { float[] f = new float[OZ]; for (int i = 0; i < OZ; i++) f[i] = (float) d[i]; return puan(AlkisAgi.hesapla(f)); }
 
-    private static double uzaklik(float[] f, float[] b) {
+    private static double uzaklik(double[] f, double[] b) {
         double t = 0;
         for (int i = 0; i < OZ; i++) { double z = (f[i] - b[i]) / AlkisAgi.YAYILIM[i]; t += Math.min(16, z * z); }
         return t / OZ;
     }
-
-    /** Öğretirken duyulan vuruşlardan örnek çıkarır; birbirine benzemiyorlarsa null. */
-    static float[] ogren(java.util.List<float[]> v) {
-        float[] o = ortalama(v);
-        java.util.List<float[]> s = new java.util.ArrayList<>(v);
-        final float[] ilk = o;
-        s.sort((x, y) -> Double.compare(uzaklik(x, ilk), uzaklik(y, ilk)));
-        s = s.subList(0, Math.max(1, v.size() - 2));                    // en aykırı ikisi atılır
-        o = ortalama(s);
-        double u = 0; for (float[] f : s) u += uzaklik(f, o) / s.size();
-        return u > UYUM ? null : o;
-    }
-    static double UYUM = 2.5;
-
-    private static float[] ortalama(java.util.List<float[]> v) {
-        float[] o = new float[OZ + 1];
-        for (float[] f : v) { for (int i = 0; i < OZ; i++) o[i] += f[i] / v.size(); o[OZ] += (float) puan(AlkisAgi.hesapla(f)) / v.size(); }
+    private static double[] orta(java.util.List<double[]> v, int haric) {
+        double[] o = new double[OZ]; int n = v.size() - (haric >= 0 ? 1 : 0);
+        for (int k = 0; k < v.size(); k++) if (k != haric) for (int i = 0; i < OZ; i++) o[i] += v.get(k)[i] / n;
         return o;
     }
 }
