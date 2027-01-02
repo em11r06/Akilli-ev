@@ -33,12 +33,14 @@ object SesYonetici : Ses.Bildir {
     private fun guncelle(baglam: Context) {
         val app = baglam.applicationContext
         c = app
-        val olsun = (ekran || servis) && izinVar(app)
+        val uyku = EvAgi.disarida       // evde değilken yalnızca "Bas ve söyle" butonu çalışır
+        val olsun = (ekran || (servis && !uyku)) && izinVar(app)
         if (olsun) {
             val s = ses ?: Ses(app, this).also { ses = it }
             val p = PrizKontrol.ayarlar(app)
-            s.ayar(p.getBoolean("alkis", true), p.getBoolean("ses", true), p.getBoolean("basKelime", true), p.getInt("hassas", 1))
+            s.ayar(!uyku && p.getBoolean("alkis", true), !uyku && p.getBoolean("ses", true), p.getBoolean("basKelime", true), p.getInt("hassas", 1))
             if (!calisiyor) { calisiyor = true; s.basla() }
+            if (uyku) { olay("dAlkis", "Evde değilsin, uyuyor"); olay("dSes", "Evde değilsin, uyuyor") }
         } else {
             if (calisiyor) { calisiyor = false; ses?.dur() }
             if (ekran && !izinVar(app)) { olay("dAlkis", "Mikrofon izni yok"); olay("dSes", "Mikrofon izni yok") }
@@ -55,6 +57,9 @@ object SesYonetici : Ses.Bildir {
             .put("bas", it.getBoolean("basKelime", true)).put("has", it.getInt("hassas", 1))
     }
 
+    /** Ev durumu değişince. */
+    fun tazele() { c?.let { guncelle(it) } }
+
     fun konus() { ana.post { ses?.konus() } }
 
     override fun olay(tur: String, veri: String) {
@@ -68,11 +73,12 @@ object SesYonetici : Ses.Bildir {
 
     private fun komut(app: Context, k: String) {
         val (ne, deger) = k.split(":", limit = 2)
+        val uzak = EvAgi.disarida       // dışarıdayken komut ancak butona basılarak gelebilir
         when (ne) {
-            "isik" -> IsikKontrol.ac(app, deger == "1", "Ses") { titret(app, it) }
-            "renk" -> IsikKontrol.renkVer(app, deger, "Ses") { titret(app, it) }
-            "parlak" -> IsikKontrol.parlaklik(app, deger, "Ses") { titret(app, it) }
-            "priz" -> PrizKontrol.ayarla(app, deger == "1") { tamam, mesaj ->
+            "isik" -> IsikKontrol.ac(app, deger == "1", "Ses", uzak) { titret(app, it) }
+            "renk" -> IsikKontrol.renkVer(app, deger, "Ses", uzak) { titret(app, it) }
+            "parlak" -> IsikKontrol.parlaklik(app, deger, "Ses", uzak) { titret(app, it) }
+            "priz" -> PrizKontrol.ayarla(app, deger == "1", uzak) { tamam, mesaj ->
                 titret(app, tamam)
                 ElServisi.sonucDinleyici?.invoke(tamam, mesaj, deger == "1")
             }

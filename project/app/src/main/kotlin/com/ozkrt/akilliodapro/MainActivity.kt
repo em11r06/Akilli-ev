@@ -40,6 +40,10 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         prefs = PrizKontrol.ayarlar(this)
+        if (!prefs.getBoolean("arkaTazelendi", false)) // eski sürümde bildirimdeki Durdur ayarı kalıcı kapatıyordu
+            prefs.edit().putBoolean("arkaTazelendi", true).putBoolean("arkaPlan", true).apply()
+        EvAgi.dinleyiciler.add(evDegisti)
+        EvAgi.basla(this)
         guncelleme = Guncelleme(this) { tur, veri -> jsCagir("window.guncelleme && window.guncelleme(${JSONObject.quote(tur)}, ${JSONObject.quote(veri)})") }
 
         webView = WebView(this)
@@ -109,8 +113,23 @@ class MainActivity : AppCompatActivity() {
         ContextCompat.startForegroundService(this, Intent(this, ElServisi::class.java))
     }
 
+    private val evDegisti: () -> Unit = {
+        SesYonetici.tazele()
+        jsCagir("window.evDurum && window.evDurum(${EvAgi.disarida})")
+        if (gorunur) durumlariSor()
+    }
+    private var gorunur = false
+
+    private fun durumlariSor() {
+        IsikKontrol.durumSor(this)
+        PrizKontrol.durumSor(this) { jsCagir("window.prizDurum && window.prizDurum($it)") }
+    }
+
     override fun onResume() {
         super.onResume()
+        gorunur = true
+        EvAgi.basla(this)
+        Bulut.dinleyici = { d -> jsCagir("window.bulutDurum && window.bulutDurum($d)") }
         ElServisi.dinleyici = { m -> jsCagir("window.servisDurum && window.servisDurum(${JSONObject.quote(m)})") }
         ElServisi.sonucDinleyici = { tamam, mesaj, acik ->
             jsCagir("window.servisSonuc && window.servisSonuc($tamam, ${JSONObject.quote(mesaj)}, $acik)")
@@ -119,12 +138,13 @@ class MainActivity : AppCompatActivity() {
         SesYonetici.dinleyici = { tur, veri -> jsCagir("window.olay && window.olay(${JSONObject.quote(tur)}, ${JSONObject.quote(veri)})") }
         SesYonetici.ekran(this, true)
         pilIzniSor()
-        IsikKontrol.durumSor(this)
-        PrizKontrol.sonDurum?.let { jsCagir("window.prizDurum && window.prizDurum($it)") }
+        durumlariSor()
         jsCagir("window.servisKontrol && window.servisKontrol()")
     }
 
     override fun onPause() {
+        gorunur = false
+        Bulut.dinleyici = null
         ElServisi.dinleyici = null
         ElServisi.sonucDinleyici = null
         IsikKontrol.dinleyici = null
@@ -134,6 +154,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        EvAgi.dinleyiciler.remove(evDegisti)
         guncelleme.kapat()
         webView.destroy()
         super.onDestroy()
@@ -161,7 +182,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun jsCagir(kod: String) {
-        runOnUiThread { webView.evaluateJavascript(kod, null) }
+        runOnUiThread { if (!isDestroyed) webView.evaluateJavascript(kod, null) }
     }
 
     inner class Yerli {
@@ -171,14 +192,16 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun ayarKaydet(email: String, sifre: String, ip: String, isik1: String, isik2: String) {
-            val e = prefs.edit().putString("email", email).putString("ip", ip)
+            val hesapDegisti = prefs.getString("email", "") != email || (sifre.isNotEmpty() && prefs.getString("sifre", "") != sifre)
+            val e = prefs.edit().putString("email", email)
             if (sifre.isNotEmpty()) e.putString("sifre", sifre) // boşsa kayıtlı şifre kalır
-            for ((ad, yeni) in listOf("isik1" to isik1, "isik2" to isik2))
+            for ((ad, yeni) in listOf("ip" to ip, "isik1" to isik1, "isik2" to isik2))
                 if (prefs.getString(ad, "") != yeni) e.putString(ad, yeni).remove(ad + "mac")
             e.apply()
             PrizKontrol.unut() // yeni bilgilerle tekrar giriş yapılsın
             IsikKontrol.unut()
-            IsikKontrol.durumSor(this@MainActivity)
+            if (hesapDegisti) Bulut.hesapDegisti(this@MainActivity)
+            runOnUiThread { durumlariSor() }
         }
 
         @JavascriptInterface
@@ -204,16 +227,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun isikAyarla(acik: Boolean) = IsikKontrol.ac(this@MainActivity, acik, "Buton")
+        fun isikAyarla(acik: Boolean) = IsikKontrol.ac(this@MainActivity, acik, "Buton", true)
 
         @JavascriptInterface
-        fun isikRenk(ad: String) = IsikKontrol.renkVer(this@MainActivity, ad, "Buton")
+        fun isikRenk(ad: String) = IsikKontrol.renkVer(this@MainActivity, ad, "Buton", true)
 
         @JavascriptInterface
-        fun isikParlak(yuzde: Int) = IsikKontrol.parlaklik(this@MainActivity, "$yuzde", "Buton")
+        fun isikParlak(yuzde: Int) = IsikKontrol.parlaklik(this@MainActivity, "$yuzde", "Buton", true)
 
         @JavascriptInterface
-        fun isikDurum() = IsikKontrol.durumSor(this@MainActivity)
+        fun isikDurum() { runOnUiThread { durumlariSor() } }
 
         @JavascriptInterface
         fun sesAyar(alkis: Boolean, ses: Boolean, bas: Boolean, hassas: Int) = SesYonetici.ayarKaydet(this@MainActivity, alkis, ses, bas, hassas)
@@ -237,8 +260,8 @@ class MainActivity : AppCompatActivity() {
         fun guncelle() { runOnUiThread { guncelleme.kur() } }
 
         @JavascriptInterface
-        fun prizAyarla(acik: Boolean) {
-            PrizKontrol.ayarla(this@MainActivity, acik) { tamam, mesaj ->
+        fun prizAyarla(acik: Boolean, uzak: Boolean) {
+            PrizKontrol.ayarla(this@MainActivity, acik, uzak) { tamam, mesaj ->
                 jsCagir("window.tapoSonuc($tamam, ${JSONObject.quote(mesaj)}, $acik)")
             }
         }
@@ -246,6 +269,47 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun arkaPlanIstenen(): Boolean = prefs.getBoolean("arkaPlan", true) &&
             ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+        @JavascriptInterface
+        fun arkaCalisiyor(): Boolean = ElServisi.calisiyor
+
+        @JavascriptInterface
+        fun disarida(): Boolean = EvAgi.disarida
+
+        @JavascriptInterface
+        fun bulutDurumu(): String = Bulut.durum(this@MainActivity).toString()
+
+        @JavascriptInterface
+        fun bulutBaglan() = Bulut.baglan(this@MainActivity.applicationContext)
+
+        @JavascriptInterface
+        fun bulutKod(kod: String) = Bulut.kodGir(this@MainActivity.applicationContext, kod)
+
+        @JavascriptInterface
+        fun bulutKes() = Bulut.kes(this@MainActivity.applicationContext)
+
+        @JavascriptInterface
+        fun pilKisitli(): Boolean = !getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+
+        @JavascriptInterface
+        fun pilAc() { runOnUiThread { prefs.edit().putBoolean("pilSoruldu", false).apply(); pilIzniSor() } }
+
+        /** Uygulama en son neden kapandı (sorun ararken işe yarar). */
+        @JavascriptInterface
+        fun sonKapanma(): String {
+            if (Build.VERSION.SDK_INT < 30) return ""
+            val k = getSystemService(android.app.ActivityManager::class.java).getHistoricalProcessExitReasons(packageName, 0, 1).firstOrNull() ?: return ""
+            val neden = when (k.reason) {
+                android.app.ApplicationExitInfo.REASON_CRASH, android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> "uygulama hata verdi"
+                android.app.ApplicationExitInfo.REASON_ANR -> "uygulama dondu"
+                android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> "bellek yetmedi"
+                android.app.ApplicationExitInfo.REASON_USER_REQUESTED, android.app.ApplicationExitInfo.REASON_USER_STOPPED -> "elle kapatıldı"
+                android.app.ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "çok pil kullandı diye telefon kapattı"
+                android.app.ApplicationExitInfo.REASON_PACKAGE_UPDATED -> "güncellendi"
+                else -> "kod ${k.reason} ${k.description ?: ""}"
+            }
+            return java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale("tr")).format(java.util.Date(k.timestamp)) + ": " + neden
+        }
 
         @JavascriptInterface
         fun arkaPlan(acik: Boolean) {

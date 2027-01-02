@@ -1,2 +1,2 @@
-Arka planda çalışma artık baştan açık: el, alkış ve ses ekran kilitliyken de çalışır
-Telefon uygulamayı uyutmasın diye pil izni sorulur
+Evde değilken de kullan: butonlar internetten çalışır (Bağlan'a bas)
+Arka plan uygulama her açıldığında kendiliğinden başlar, evden çıkınca uyur

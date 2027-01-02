@@ -48,7 +48,7 @@ main{padding:14px 16px 28px;max-width:560px;margin:auto}
 .katman{overflow-y:auto}.kutu label{display:block;font-size:14px;color:var(--soluk);margin-bottom:4px}
 .kutu{background:var(--yuzey);border-radius:16px;padding:20px;width:100%;max-width:360px}
 .kutu h3{margin-bottom:14px}
-.kutu input{width:100%;padding:12px;margin-bottom:10px;border-radius:10px;border:1px solid #3b5160;background:#12202b;color:var(--yazi)}
+#bulutKod,.kutu input{width:100%;padding:12px;margin-bottom:10px;border-radius:10px;border:1px solid #3b5160;background:#12202b;color:var(--yazi)}
 .kutu button{background:var(--guc);color:#04261a;font-weight:600;padding:12px;border-radius:10px;width:100%;margin-top:4px}
 .kutu button.ikinci{background:#3b5160;color:var(--yazi);margin-top:8px}
 #aDurum{margin-top:10px;font-size:14px;color:var(--soluk)}
@@ -81,12 +81,14 @@ main{padding:14px 16px 28px;max-width:560px;margin:auto}
 <div id="olay" role="status"><div id="ne">Hazır. Çift alkış → ışık. Açık avuç → priz açılır, yumruk → kapanır.</div><div id="duyulan"></div></div>
 <div id="ucyari"></div>
 <button id="konus">Bas ve söyle: “kırmızı ışık”</button>
-<div class="satir"><div><b>Arka planda algıla</b><small>El, alkış ve ses ekran kilitliyken de çalışır. Pil kullanır.</small></div><button class="anahtar" role="switch" id="aArka" aria-label="Arka planda algıla"></button></div>
+<div class="satir"><div><b>Arka planda algıla</b><small>El, alkış ve ses ekran kilitliyken de çalışır. Evden çıkınca uyur.</small><small id="dPil"></small><small id="dSon"></small></div><button class="anahtar" role="switch" id="aArka" aria-label="Arka planda algıla"></button></div>
 <div class="satir"><div><b>Açık avuç → aç · Yumruk → kapat</b><small id="dKam">Bekliyor</small></div><button class="anahtar" role="switch" id="aKam" aria-label="Kamera"></button></div>
 <div class="satir"><div><b>Çift alkış → ışık</b><small id="dAlkis">Bekliyor</small></div><button class="anahtar" role="switch" id="aAlkis" aria-label="Alkış dinleme"></button></div>
 <div class="satir"><div><b>Ses → ışık ve priz</b><small id="dSes">Bekliyor</small></div><button class="anahtar" role="switch" id="aSes" aria-label="Sürekli ses dinleme"></button></div>
 <div class="satir"><div><b>“Oda” diye başlamak şart</b><small>Videodaki konuşmalar karışmasın diye</small></div><button class="anahtar" role="switch" id="aBas" aria-label="Oda kelimesi şart"></button></div>
 <div class="satir" style="flex-wrap:wrap"><div style="min-width:150px"><b>Alkış hassasiyeti</b><small>Duymuyorsa yükselt</small></div><div class="sec" id="has" style="flex:none"><button data-h="0">Az</button><button data-h="1">Normal</button><button data-h="2">Çok</button></div></div>
+<div class="satir" style="flex-wrap:wrap"><div><b>Evde değilken de kullan</b><small id="dBulut">Kapalı</small></div><button class="dugme" id="bBulut">Bağlan</button>
+<form id="kodForm" style="display:none;gap:8px;width:100%"><input id="bulutKod" inputmode="numeric" autocomplete="one-time-code" placeholder="E-postana gelen kod" aria-label="Doğrulama kodu" style="flex:1;min-width:0;margin:0"><button class="dugme">Onayla</button></form></div>
 <div class="satir"><div><b>Güncelleme</b><small id="dSurum"></small></div><button class="dugme" id="bBak">Denetle</button></div>
 </main>
 <div class="katman" id="ayarKatman">
@@ -116,7 +118,7 @@ $('aKam').onclick=()=>{if(arka){arka=false;Y.arkaPlan(false);ayar.kam=false}ayar
 // --- Tapo gerçek priz kontrolü ---
 function prizGercekAyarla(acik,neyle){
  durum.priz=acik;ciz();$('ne').textContent=`${neyle}: priz ${acik?'açılıyor…':'kapanıyor…'}`;
- if(Y)Y.prizAyarla(acik);else window.tapoSonuc(false,'Native köprü yok (bu sadece tarayıcı önizlemesi)',acik)
+ if(Y)Y.prizAyarla(acik,neyle==='Buton');else window.tapoSonuc(false,'Native köprü yok (bu sadece tarayıcı önizlemesi)',acik)
 }
 $('bPriz').onclick=()=>prizGercekAyarla(!durum.priz,'Buton');
 window.tapoSonuc=(ok,mesaj,acik)=>{if(!ok&&typeof acik==='boolean'){durum.priz=!acik;ciz()}$('ne').textContent=mesaj;$('ucyari').textContent=ok?'':mesaj;if(ok&&Y)Y.titret()};
@@ -258,7 +260,18 @@ async function kamAc(){const ben=++tur;$('dKam').textContent='Kamera açılıyor
 const arkaBaslat=()=>{kamKapat('Arka planda çalışıyor');$('kamyazi').textContent='Arka planda';setTimeout(()=>{if(arka)Y.arkaPlan(true)},500)};
 $('aArka').onclick=()=>{if(!Y)return;arka=!arka;ciz();if(arka)arkaBaslat();else{Y.arkaPlan(false);if(ayar.kam)kamAc();else $('dKam').textContent='Kapalı'}};
 window.servisDurum=m=>{if(m==='DURDU'){arka=false;ciz();if(ayar.kam)kamAc();else $('dKam').textContent='Kapalı'}else if(arka)$('dKam').textContent=m};
-window.servisKontrol=()=>{if(arka&&!Y.arkaPlanIstenen())window.servisDurum('DURDU')};
+// Uygulama her açıldığında: istenen ama durmuş arka plan yeniden başlar
+window.servisKontrol=()=>{const i=Y.arkaPlanIstenen();if(arka&&!i)window.servisDurum('DURDU');else if(i&&!Y.arkaCalisiyor()){arka=true;ciz();arkaBaslat()}pilYaz()};
+function pilYaz(){const k=arka&&Y&&Y.pilKisitli();$('dPil').textContent=k?'⚠ Pil kısıtlaması açık, telefon kapatabilir. Düzeltmek için dokun':'';const s=Y?Y.sonKapanma():'';$('dSon').textContent=s?'Son kapanma: '+s:''}
+$('dPil').onclick=()=>Y.pilAc();
+window.evDurum=d=>{if(d&&arka)$('dKam').textContent='Evde değilsin, uyuyor'};
+
+// --- Evde değilken (TP-Link sunucusu) ---
+let bulut={bagli:false};
+window.bulutDurum=d=>{bulut=d;$('dBulut').textContent=d.yazi;$('bBulut').textContent=d.bagli?'Kes':'Bağlan';$('kodForm').style.display=d.kod?'flex':'none'};
+$('bBulut').onclick=()=>{if(Y)bulut.bagli?Y.bulutKes():Y.bulutBaglan()};
+$('kodForm').onsubmit=e=>{e.preventDefault();const k=$('bulutKod').value.trim();if(k&&Y){Y.bulutKod(k);$('bulutKod').value=''}};
+if(Y){bulutDurum(JSON.parse(Y.bulutDurumu()));pilYaz()}
 if(Y)Y.guncelleBak(false);
 window.prizDurum=a=>{durum.priz=a;ciz()};
 window.servisSonuc=(ok,mesaj,acik)=>{if(ok)durum.priz=acik;ciz();$('ne').textContent=mesaj;$('ucyari').textContent=ok?'':mesaj};

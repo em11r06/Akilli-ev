@@ -4,8 +4,10 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
@@ -39,6 +41,7 @@ class ElServisi : LifecycleService() {
         const val DURDUR = "com.ozkrt.akilliodapro.DURDUR"
         private const val KANAL = "el_algilama"
         private const val BILDIRIM = 7
+        private const val BILDIRIM_DURDU = 8
 
         @Volatile var calisiyor = false
             private set
@@ -73,7 +76,7 @@ class ElServisi : LifecycleService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
         if (intent?.action == DURDUR) {
-            PrizKontrol.ayarlar(this).edit().putBoolean("arkaPlan", false).apply()
+            // Kalıcı kapatma uygulamadaki anahtardan; buradaki yalnızca uygulama tekrar açılana kadar durdurur
             dinleyici?.invoke("DURDU")
             stopSelf()
             return START_NOT_STICKY
@@ -81,7 +84,7 @@ class ElServisi : LifecycleService() {
         if (calisiyor) {
             try { onPlanaGec() } catch (e: Exception) { } // yeni verilen mikrofon izni servis türüne eklensin
             SesYonetici.servis(this, true)
-            return START_NOT_STICKY
+            return START_STICKY
         }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             stopSelf()
@@ -90,35 +93,83 @@ class ElServisi : LifecycleService() {
         try {
             onPlanaGec()
         } catch (e: Exception) {
+            // Telefon servisi kapatıp kendisi yeniden başlattıysa Android kamerayı ancak uygulama açılınca verir
+            if (intent == null) durduBildir()
             dinleyici?.invoke("Arka plan başlatılamadı: ${e.message}")
             stopSelf()
             return START_NOT_STICKY
         }
         calisiyor = true
-        kilitleriAl()
-        SesYonetici.servis(this, true)
-        kamerayiBaslat()
-        return START_NOT_STICKY
+        getSystemService(NotificationManager::class.java).cancel(BILDIRIM_DURDU)
+        EvAgi.basla(this)
+        EvAgi.dinleyiciler.add(evDegisti)
+        ekranAcildi = object : BroadcastReceiver() { override fun onReceive(x: Context, i: Intent) { EvAgi.basla(x) } }
+            .also { registerReceiver(it, IntentFilter(Intent.ACTION_SCREEN_ON)) }
+        uyuUyan()
+        return START_STICKY
     }
 
-    private fun onPlanaGec() {
-        val yonetici = getSystemService(NotificationManager::class.java)
-        yonetici.createNotificationChannel(NotificationChannel(KANAL, "Arka planda algılama", NotificationManager.IMPORTANCE_LOW))
+    private val evDegisti: () -> Unit = { uyuUyan() }
+    private var ekranAcildi: BroadcastReceiver? = null
+    private var uyanikMi = false
+
+    /** Evdeyken algılar; evden çıkınca kamera, mikrofon ve kilitler bırakılır, dönünce kendiliğinden açılır. */
+    private fun uyuUyan() {
+        if (bitti) return
+        val uyansin = !EvAgi.disarida
+        if (uyansin && !uyanikMi) { uyanikMi = true; kilitleriAl(); kamerayiBaslat() }
+        else if (!uyansin && uyanikMi) {
+            uyanikMi = false
+            kamerayiKapat(); kilitleriBirak()
+        }
+        SesYonetici.servis(this, true)
+        if (!uyansin) dinleyici?.invoke("Evde değilsin, uyuyor")
+        getSystemService(NotificationManager::class.java).notify(BILDIRIM, bildirimKur())
+    }
+
+    private fun kamerayiKapat() {
+        yonDinleyici?.disable(); yonDinleyici = null
+        analiz?.clearAnalyzer(); analiz = null
+        saglayici?.unbindAll()
+    }
+
+    private fun kilitleriBirak() {
+        uyanik?.let { if (it.isHeld) it.release() }; uyanik = null
+        wifi?.let { if (it.isHeld) it.release() }; wifi = null
+    }
+
+    private fun durduBildir() {
+        kanalAc()
+        val ac = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        getSystemService(NotificationManager::class.java).notify(BILDIRIM_DURDU, NotificationCompat.Builder(this, KANAL)
+            .setSmallIcon(R.drawable.ic_bildirim).setContentTitle("Akıllı Oda durdu")
+            .setContentText("Telefon uygulamayı kapattı. Devam etmesi için dokun").setContentIntent(ac).setAutoCancel(true).build())
+    }
+
+    private fun kanalAc() = getSystemService(NotificationManager::class.java)
+        .createNotificationChannel(NotificationChannel(KANAL, "Arka planda algılama", NotificationManager.IMPORTANCE_LOW))
+
+    private fun bildirimKur(): android.app.Notification {
+        kanalAc()
         val ac = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val dur = PendingIntent.getService(this, 1, Intent(this, ElServisi::class.java).setAction(DURDUR), PendingIntent.FLAG_IMMUTABLE)
-        val bildirim = NotificationCompat.Builder(this, KANAL)
+        return NotificationCompat.Builder(this, KANAL)
             .setSmallIcon(R.drawable.ic_bildirim)
-            .setContentTitle("Akıllı Oda açık")
-            .setContentText("Avuç/yumruk → priz · Çift alkış → ışık")
+            .setContentTitle(if (EvAgi.disarida) "Akıllı Oda uyuyor" else "Akıllı Oda açık")
+            .setContentText(if (EvAgi.disarida) "Evde değilsin. Eve gelince kendiliğinden başlar" else "Avuç/yumruk → priz · Çift alkış → ışık")
+            .setOnlyAlertOnce(true)
             .setContentIntent(ac)
             .addAction(0, "Durdur", dur)
             .setOngoing(true)
             .build()
+    }
+
+    private fun onPlanaGec() {
         val tur = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA or
                 (if (SesYonetici.izinVar(this)) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0)
         } else 0
-        ServiceCompat.startForeground(this, BILDIRIM, bildirim, tur)
+        ServiceCompat.startForeground(this, BILDIRIM, bildirimKur(), tur)
     }
 
     @Suppress("DEPRECATION")
@@ -132,7 +183,7 @@ class ElServisi : LifecycleService() {
     private fun kamerayiBaslat() {
         val gelecek = ProcessCameraProvider.getInstance(this)
         gelecek.addListener({
-            if (bitti) return@addListener
+            if (bitti || !uyanikMi) return@addListener
             try {
                 val p = gelecek.get()
                 val cozunurluk = ResolutionSelector.Builder()
@@ -272,13 +323,12 @@ class ElServisi : LifecycleService() {
         bitti = true
         calisiyor = false
         SesYonetici.servis(this, false)
-        yonDinleyici?.disable()
-        analiz?.clearAnalyzer()
-        saglayici?.unbindAll()
+        EvAgi.dinleyiciler.remove(evDegisti)
+        ekranAcildi?.let { unregisterReceiver(it) }
+        kamerayiKapat()
         isParcacigi.execute { tanima?.kapat(); tanima = null }
         isParcacigi.shutdown()
-        uyanik?.let { if (it.isHeld) it.release() }
-        wifi?.let { if (it.isHeld) it.release() }
+        kilitleriBirak()
         super.onDestroy()
     }
 }

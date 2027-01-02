@@ -111,7 +111,10 @@ class Ses implements Dinleyici.Olay {
                 d.besle(buf, n);
             }
         } catch (final Exception e) {
-            h.post(new Runnable() { public void run() { if (nesil == benim) { is = null; b.olay("dAlkis", "Mikrofon açılamadı. İzni ve başka uygulamayı kontrol et"); } } });
+            h.post(new Runnable() { public void run() { if (nesil == benim) {
+                is = null; b.olay("dAlkis", "Mikrofon meşgul, tekrar deneniyor");
+                h.postDelayed(new Runnable() { public void run() { if (nesil == benim && calis && is == null) guncelle(); } }, 5000);
+            } } });
         } finally { if (r != null) { try { r.stop(); } catch (Exception e) { } r.release(); } }
     }
 
