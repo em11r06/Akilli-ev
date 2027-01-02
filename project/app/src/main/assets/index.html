@@ -156,7 +156,7 @@ window.olay=(t,d)=>{
  else if(t==='konus'){$('konus').className=d==='1'?'dinle':'';$('konus').textContent=d==='1'?'Dinliyorum…':KONUS}
  else if(t==='uyari')$('ucyari').textContent=d;
 };
-sesCiz();
+sesKaydet();if(Y)Y.isikDurum(); // sayfa geç yüklendiyse güncel durumu iste
 
 // --- Güncelleme ---
 if(Y)$('dSurum').textContent='Sürüm '+Y.surum();
