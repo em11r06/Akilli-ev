@@ -1,0 +1,269 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="data:,"><title>Akıllı Oda Pro</title>
+<style>
+:root{--zemin:#12202b;--yuzey:#1c2f3d;--yazi:#eef4f2;--soluk:#a3b6bd;--isik:#ffc24b;--guc:#4fd18b;--uyari:#ff8a6b;--lamba:#ffe2a0;--odaisik:#e9b765}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0}
+html,body{height:100%}body{background:var(--zemin);color:var(--yazi);font:16px/1.45 "Roboto","SamsungOne",system-ui,sans-serif;user-select:none;overflow-x:hidden}
+button{font:inherit;color:inherit;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--isik);outline-offset:2px}
+#oda{position:relative;height:44vh;min-height:270px;overflow:hidden;background:#1a2733;transition:background .35s}
+#oda svg{position:absolute;inset:0;width:100%;height:100%}
+.isikli #oda{background:var(--odaisik)}
+.hale{opacity:0;transition:opacity .35s}.isikli .hale{opacity:1}
+.karanlik{opacity:.62;transition:opacity .35s}.isikli .karanlik{opacity:0}
+.ampul{fill:#5a6b75;transition:fill .2s}.isikli .ampul{fill:var(--lamba)}
+.ekran{fill:#0b1116;transition:fill .2s}.guclu .ekran{fill:#59b7d9}.cizgi{opacity:0}.guclu .cizgi{opacity:1}
+.led{fill:#4a2020}.guclu .led{fill:#ff4d4d}.gucled{opacity:0}.guclu .gucled{opacity:.45}
+#kam{position:absolute;right:14px;top:14px;width:156px;height:156px;border-radius:50%;background:#0b1116;overflow:hidden}
+#kam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#iskelet{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}#kam.yok video,#kam.yok canvas{display:none}#kamyazi{position:absolute;inset:0;display:none;place-items:center;text-align:center;font-size:13px;padding:14px;color:#c9d6da}#kam.yok #kamyazi{display:grid}
+#oda #halka{inset:auto;position:absolute;right:5px;top:5px;width:174px;height:174px;transform:rotate(-90deg);pointer-events:none}
+#halka circle{fill:none;stroke-width:7}#halka .iz{stroke:#0b111680}#halka .dol{stroke:var(--guc);stroke-dasharray:377;stroke-dashoffset:377;stroke-linecap:round;transition:stroke .2s}#halka .dol.kapat{stroke:var(--uyari)}
+#ipucu{position:absolute;right:10px;top:184px;max-width:210px;background:#0b1116cc;color:#fff;border-radius:12px;padding:7px 12px;font-size:15px;line-height:1.3;text-align:center}#ipucu:empty{display:none}
+#bAyar{z-index:2;position:absolute;left:12px;top:12px;width:40px;height:40px;border-radius:50%;background:#0b1116cc;font-size:19px;display:grid;place-items:center}
+main{padding:14px 16px 28px;max-width:560px;margin:auto}
+.ana{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ana button{background:var(--yuzey);border-radius:16px;padding:14px;text-align:left;min-height:84px}
+.ana b{display:block;font-size:18px}.ana span{color:var(--soluk)}
+.isikli #bIsik{background:var(--isik);color:#2a1c00}.isikli #bIsik span{color:#5b4000}
+.guclu #bPriz{background:var(--guc);color:#04261a}.guclu #bPriz span{color:#0d4a33}
+#olay{min-height:52px;padding:14px 2px 10px;font-size:17px}
+.satir{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #2a4252}
+.satir div{flex:1;min-width:0}.satir b{font-weight:600}.satir small{display:block;color:var(--soluk);font-size:14px;overflow-wrap:anywhere}
+.anahtar{flex:none;width:54px;height:32px;border-radius:16px;background:#3b5160;position:relative;transition:background .15s}
+.anahtar::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.anahtar[aria-checked=true]{background:var(--guc)}.anahtar[aria-checked=true]::after{transform:translateX(22px)}
+.renkler{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 6px;margin-top:14px}
+.renkler button{display:grid;justify-items:center;gap:5px;font-size:13px;color:var(--soluk);padding:4px 0}
+.renkler i{width:40px;height:40px;border-radius:50%;border:2px solid #0006}
+.renkler button[aria-pressed=true]{color:var(--yazi)}.renkler button[aria-pressed=true] i{outline:3px solid var(--yazi);outline-offset:2px}
+.parlak{display:flex;align-items:center;gap:12px;margin-top:14px}.parlak label{flex:none}.parlak output{flex:none;width:46px;text-align:right;color:var(--soluk)}
+.parlak input{flex:1;min-width:0;height:32px;accent-color:var(--isik)}
+#konus{display:block;width:100%;background:var(--yuzey);border-radius:16px;padding:14px;margin-bottom:14px}#konus.dinle{background:var(--isik);color:#2a1c00}
+#duyulan{color:var(--soluk);font-size:15px}
+.sec{display:flex;background:var(--yuzey);border-radius:12px;overflow:hidden}.sec button{padding:8px 12px;font-size:15px}.sec button[aria-pressed=true]{background:var(--guc);color:#04261a}
+.dugme{flex:none;background:var(--yuzey);border-radius:12px;padding:10px 14px}
+#yeni{display:none;align-items:center;gap:12px;background:#1f4b38;border-radius:12px;padding:12px;margin-bottom:12px}#yeni.var{display:flex}#yeni div{flex:1;min-width:0}#yeni small{display:block;color:#b9dccb;white-space:pre-line}#yeni button{flex:none;background:var(--guc);color:#04261a;font-weight:600;border-radius:10px;padding:10px 14px}
+#ucyari:empty{display:none}#ucyari{background:#5a2c20;border-radius:12px;padding:12px;margin:0 0 12px}
+.katman{position:fixed;inset:0;background:#000c;display:none;place-items:center;padding:20px;z-index:50}
+.katman{overflow-y:auto}.kutu label{display:block;font-size:14px;color:var(--soluk);margin-bottom:4px}
+.kutu{background:var(--yuzey);border-radius:16px;padding:20px;width:100%;max-width:360px}
+.kutu h3{margin-bottom:14px}
+.kutu input{width:100%;padding:12px;margin-bottom:10px;border-radius:10px;border:1px solid #3b5160;background:#12202b;color:var(--yazi)}
+.kutu button{background:var(--guc);color:#04261a;font-weight:600;padding:12px;border-radius:10px;width:100%;margin-top:4px}
+.kutu button.ikinci{background:#3b5160;color:var(--yazi);margin-top:8px}
+#aDurum{margin-top:10px;font-size:14px;color:var(--soluk)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<section id="oda" aria-label="Sanal oda">
+<button id="bAyar" aria-label="Tapo ayarları">⚙</button>
+<svg viewBox="0 0 400 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><radialGradient id="g1" cx="50%" cy="20%" r="75%"><stop offset="0" style="stop-color:var(--lamba)"/><stop offset=".5" style="stop-color:var(--lamba)" stop-opacity=".55"/><stop offset="1" style="stop-color:var(--lamba)" stop-opacity="0"/></radialGradient></defs>
+<rect class="hale" x="-200" y="-100" width="800" height="560" fill="url(#g1)"/>
+<rect x="-300" y="262" width="1000" height="120" fill="#7a5138"/><rect x="-300" y="258" width="1000" height="6" fill="#5d3c29"/>
+<path d="M130 -60V42" stroke="#26333c" stroke-width="3"/><path d="M96 74q34-62 68 0z" fill="#2f6f73"/><circle class="ampul" cx="130" cy="78" r="11"/>
+<rect x="52" y="186" width="196" height="10" rx="3" fill="#4a2f22"/><rect x="62" y="196" width="9" height="78" fill="#4a2f22"/><rect x="230" y="196" width="9" height="78" fill="#4a2f22"/>
+<rect x="98" y="116" width="104" height="62" rx="5" fill="#1b242b"/><rect class="ekran" x="103" y="121" width="94" height="52" rx="2"/>
+<g class="cizgi" stroke="#e8fbff" stroke-width="4" stroke-linecap="round"><path d="M114 135h46M114 147h62M114 159h30"/></g>
+<rect x="140" y="178" width="20" height="8" fill="#1b242b"/>
+<path d="M190 176q18 40 66 66t34 34" fill="none" stroke="#1b242b" stroke-width="4"/>
+<ellipse class="gucled" cx="312" cy="284" rx="66" ry="16" fill="#ff4d4d"/>
+<g transform="translate(262 268)"><rect width="100" height="30" rx="7" fill="#20282e"/><g fill="#0c1013"><circle cx="20" cy="15" r="9"/><circle cx="44" cy="15" r="9"/><circle cx="68" cy="15" r="9"/></g><circle class="led" cx="88" cy="15" r="4.5"/></g>
+<rect class="karanlik" x="-300" y="-200" width="1000" height="700" fill="#06101a"/>
+</svg>
+<div id="kam" class="yok"><video id="v" playsinline muted autoplay></video><canvas id="iskelet"></canvas><div id="kamyazi">Kamera kapalı</div></div>
+<svg id="halka" viewBox="0 0 132 132" aria-hidden="true"><circle class="iz" cx="66" cy="66" r="60"/><circle class="dol" cx="66" cy="66" r="60"/></svg>
+<div id="ipucu"></div></section>
+<main>
+<div id="yeni"><div><b id="yeniAd">Yeni sürüm var</b><small id="yeniNot"></small></div><button id="bGuncelle">Güncelle</button></div>
+<div class="ana"><button id="bIsik"><b>Işık</b><span id="sIsik">Açık</span></button><button id="bPriz"><b>Priz (P110)</b><span id="sPriz">Açık</span></button></div>
+<div class="renkler" id="renkler" role="group" aria-label="Işık rengi"></div>
+<div class="parlak"><label for="parlak">Parlaklık</label><input type="range" id="parlak" min="1" max="100" value="100"><output id="parlakYazi">%100</output></div>
+<div id="olay" role="status"><div id="ne">Hazır. Çift alkış → ışık. Açık avuç → priz açılır, yumruk → kapanır.</div><div id="duyulan"></div></div>
+<div id="ucyari"></div>
+<button id="konus">Bas ve söyle: “kırmızı ışık”</button>
+<div class="satir"><div><b>Arka planda algıla</b><small>El, alkış ve ses ekran kilitliyken de çalışır. Pil kullanır.</small></div><button class="anahtar" role="switch" id="aArka" aria-label="Arka planda algıla"></button></div>
+<div class="satir"><div><b>Açık avuç → aç · Yumruk → kapat</b><small id="dKam">Bekliyor</small></div><button class="anahtar" role="switch" id="aKam" aria-label="Kamera"></button></div>
+<div class="satir"><div><b>Çift alkış → ışık</b><small id="dAlkis">Bekliyor</small></div><button class="anahtar" role="switch" id="aAlkis" aria-label="Alkış dinleme"></button></div>
+<div class="satir"><div><b>Ses → ışık ve priz</b><small id="dSes">Bekliyor</small></div><button class="anahtar" role="switch" id="aSes" aria-label="Sürekli ses dinleme"></button></div>
+<div class="satir"><div><b>“Oda” diye başlamak şart</b><small>Videodaki konuşmalar karışmasın diye</small></div><button class="anahtar" role="switch" id="aBas" aria-label="Oda kelimesi şart"></button></div>
+<div class="satir" style="flex-wrap:wrap"><div style="min-width:150px"><b>Alkış hassasiyeti</b><small>Duymuyorsa yükselt</small></div><div class="sec" id="has" style="flex:none"><button data-h="0">Az</button><button data-h="1">Normal</button><button data-h="2">Çok</button></div></div>
+<div class="satir"><div><b>Güncelleme</b><small id="dSurum"></small></div><button class="dugme" id="bBak">Denetle</button></div>
+</main>
+<div class="katman" id="ayarKatman">
+<div class="kutu">
+<h3>Tapo hesabı ve cihazlar</h3>
+<label for="aEmail">Tapo email</label><input id="aEmail" type="email" autocomplete="off">
+<label for="aSifre">Tapo şifre</label><input id="aSifre" type="password" autocomplete="off">
+<button class="ikinci" id="aBulBtn" style="margin:0 0 12px">Cihazları otomatik bul</button>
+<label for="aIp">Priz (P110) IP</label><input id="aIp" inputmode="decimal" autocomplete="off" placeholder="ör. 192.168.1.42">
+<label for="aIsik1">1. ampul IP</label><input id="aIsik1" inputmode="decimal" autocomplete="off" placeholder="ör. 192.168.1.43">
+<label for="aIsik2">2. ampul IP (yoksa boş bırak)</label><input id="aIsik2" inputmode="decimal" autocomplete="off">
+<button id="aKaydetBtn">Kaydet</button>
+<button class="ikinci" id="aKapatBtn">Kapat</button>
+<div id="aDurum"></div>
+</div>
+</div>
+<script src="palm.js"></script><script src="el/tf-core.min.js"></script><script src="el/tf-backend-cpu.min.js"></script><script src="el/tf-tflite.min.js"></script><script src="el.js"></script>
+<script>{
+const $=i=>document.getElementById(i),Y=window.Yerli;
+let ayar={kam:true};try{Object.assign(ayar,JSON.parse(localStorage.ayar||'{}'))}catch(e){}
+const durum={isik:false,priz:false};
+let arka=!!(Y&&Y.arkaPlanIstenen());
+const ciz=()=>{document.body.className=(durum.isik?'isikli ':'')+(durum.priz?'guclu':'');$('sIsik').textContent=durum.isik?'Açık':'Kapalı';$('sPriz').textContent=durum.priz?'Açık':'Kapalı';$('aKam').setAttribute('aria-checked',!!ayar.kam);$('aArka').setAttribute('aria-checked',!!arka)};
+function kaydetAyar(){try{localStorage.ayar=JSON.stringify(ayar)}catch(e){}ciz()}
+$('aKam').onclick=()=>{if(arka){arka=false;Y.arkaPlan(false);ayar.kam=false}ayar.kam=!ayar.kam;kaydetAyar();ayar.kam?kamAc():kamKapat('Kapalı')};
+
+// --- Tapo gerçek priz kontrolü ---
+function prizGercekAyarla(acik,neyle){
+ durum.priz=acik;ciz();$('ne').textContent=`${neyle}: priz ${acik?'açılıyor…':'kapanıyor…'}`;
+ if(Y)Y.prizAyarla(acik);else window.tapoSonuc(false,'Native köprü yok (bu sadece tarayıcı önizlemesi)',acik)
+}
+$('bPriz').onclick=()=>prizGercekAyarla(!durum.priz,'Buton');
+window.tapoSonuc=(ok,mesaj,acik)=>{if(!ok&&typeof acik==='boolean'){durum.priz=!acik;ciz()}$('ne').textContent=mesaj;$('ucyari').textContent=ok?'':mesaj;if(ok&&Y)Y.titret()};
+
+// --- Işık (L530E) ---
+const RENK={beyaz:['Beyaz','#fdfaf0','#e6dfcf'],sari:['Sarı','#ffd27a','#e9b765'],los:['Loş sarı','#c98a35','#6e5330'],kirmizi:['Kırmızı','#ff4538','#8e2f2c'],turuncu:['Turuncu','#ff9130','#a85f2c'],yesil:['Yeşil','#46dd6a','#2f7f4a'],mavi:['Mavi','#4b7bff','#2f4b96'],mor:['Mor','#a45cff','#5d3c96'],pembe:['Pembe','#ff6cc0','#96457a']};
+let renk='';
+for(const k in RENK){const b=document.createElement('button');b.dataset.r=k;b.innerHTML=`<i style="background:${RENK[k][1]}"></i>${RENK[k][0]}`;b.onclick=()=>isikYolla(()=>Y.isikRenk(k),`${RENK[k][0]} ışık…`);$('renkler').append(b)}
+function isikYolla(f,yazi){if(!Y){isikSonuc(false,'Önizlemede ampul yok',null);return}$('ne').textContent=yazi;f()}
+function isikCiz(d){ // ampulün bildirdiği gerçek duruma göre
+ if(!d)return;if('device_on'in d)durum.isik=!!d.device_on;
+ if(d.brightness){$('parlak').value=d.brightness;$('parlakYazi').textContent='%'+d.brightness}
+ if(d.color_temp>0)renk=d.color_temp<3300?(d.brightness<=20?'los':'sari'):'beyaz';
+ else if('hue'in d){const H={kirmizi:0,turuncu:28,yesil:120,mavi:230,mor:275,pembe:325},uz=(a,b)=>Math.min(Math.abs(a-b),360-Math.abs(a-b));renk=Object.keys(H).reduce((a,b)=>uz(H[b],d.hue)<uz(H[a],d.hue)?b:a)}
+ document.querySelectorAll('#renkler button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===renk));
+ if(renk){document.documentElement.style.setProperty('--lamba',RENK[renk][1]);document.documentElement.style.setProperty('--odaisik',RENK[renk][2])}
+ ciz();
+}
+const isikSonuc=window.isikSonuc=(ok,mesaj,d)=>{if(ok){isikCiz(d);if(mesaj){$('ne').textContent=mesaj;if(Y&&mesaj.startsWith('Buton'))Y.titret()}$('ucyari').textContent=''}else{$('ne').textContent='Işık değişmedi';$('ucyari').textContent=mesaj}};
+$('bIsik').onclick=()=>isikYolla(()=>Y.isikAyarla(!durum.isik),durum.isik?'Işık kapanıyor…':'Işık açılıyor…');
+$('parlak').oninput=()=>$('parlakYazi').textContent='%'+$('parlak').value;
+$('parlak').onchange=()=>isikYolla(()=>Y.isikParlak(+$('parlak').value),`Işık %${$('parlak').value}…`);
+
+// --- Alkış ve ses ---
+let sesA={alkis:true,ses:true,bas:true,has:1};if(Y)Object.assign(sesA,JSON.parse(Y.sesOku()));
+function sesCiz(){for(const[a,k]of[['aAlkis','alkis'],['aSes','ses'],['aBas','bas']])$(a).setAttribute('aria-checked',!!sesA[k]);document.querySelectorAll('#has button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.h===sesA.has))}
+function sesKaydet(){sesCiz();if(Y)Y.sesAyar(!!sesA.alkis,!!sesA.ses,!!sesA.bas,sesA.has)}
+for(const[a,k]of[['aAlkis','alkis'],['aSes','ses'],['aBas','bas']])$(a).onclick=()=>{sesA[k]=!sesA[k];sesKaydet()};
+document.querySelectorAll('#has button').forEach(b=>b.onclick=()=>{sesA.has=+b.dataset.h;sesKaydet()});
+const KONUS=$('konus').textContent;$('konus').onclick=()=>{if(Y)Y.konus()};
+window.olay=(t,d)=>{
+ if(t==='alkis0')$('ne').textContent='1. alkışı duydum, ikinciyi bekliyorum…';
+ else if(t==='alkis1')$('ne').textContent='İkinci alkışı duyamadım. Hassasiyeti “Çok” yap ya da biraz daha sert alkışla';
+ else if(t==='alkis2')$('ne').textContent='Çift alkış…';
+ else if(t==='duyulan')$('duyulan').textContent=d?`Duyduğum: “${d}”`:'';
+ else if(t==='dAlkis'||t==='dSes')$(t).textContent=d;
+ else if(t==='konus'){$('konus').className=d==='1'?'dinle':'';$('konus').textContent=d==='1'?'Dinliyorum…':KONUS}
+ else if(t==='uyari')$('ucyari').textContent=d;
+};
+sesCiz();
+
+// --- Güncelleme ---
+if(Y)$('dSurum').textContent='Sürüm '+Y.surum();
+const surumYazi=$('dSurum').textContent;
+window.guncelleme=(t,d)=>{const yaz=m=>$('dSurum').textContent=surumYazi+(m?' · '+m:'');
+ if(t==='var'){const s=JSON.parse(d);$('yeniAd').textContent='Yeni sürüm: '+s.ad;$('yeniNot').textContent=s.notlar||'';$('yeni').className='var';yaz('yeni sürüm var')}
+ else if(t==='guncel')yaz('en son sürüm');
+ else if(t==='iniyor'){$('bGuncelle').disabled=true;$('bGuncelle').textContent=d==='100'?'Kuruluyor…':`%${d}`}
+ else if(t==='hata'){$('ucyari').textContent=d;yaz('');$('bGuncelle').disabled=false;$('bGuncelle').textContent='Güncelle'}
+ if(d==='100')setTimeout(()=>{$('bGuncelle').disabled=false;$('bGuncelle').textContent='Güncelle'},4000)};
+$('bBak').onclick=()=>{if(Y){$('dSurum').textContent=surumYazi+' · bakılıyor…';Y.guncelleBak(true)}};
+$('bGuncelle').onclick=()=>{if(Y){$('ucyari').textContent='';Y.guncelle()}};
+
+// --- Tapo ayar katmanı ---
+function ayarAc(){
+ let a={};try{a=JSON.parse(Y?Y.ayarOku():'{}')}catch(e){}
+ $('aEmail').value=a.email||'';$('aIp').value=a.ip||'';$('aIsik1').value=a.isik1||'';$('aIsik2').value=a.isik2||'';$('aSifre').placeholder=a.varMi?'Kayıtlı, değişmeyecekse boş bırak':'';$('aSifre').value='';
+ $('aDurum').textContent=a.varMi?'':'Email ve şifreni gir, sonra cihazları bul. Şifre sadece bu telefonda şifreli saklanır.';
+ $('ayarKatman').style.display='grid';
+}
+$('bAyar').onclick=ayarAc;
+$('aKapatBtn').onclick=()=>$('ayarKatman').style.display='none';
+$('aKaydetBtn').onclick=()=>{
+ const o=i=>$(i).value.trim(),e=o('aEmail'),s=$('aSifre').value,ip=o('aIp'),i1=o('aIsik1'),i2=o('aIsik2');
+ const kayitli=Y&&JSON.parse(Y.ayarOku()).varMi;
+ if(!e||(!s&&!kayitli)){$('aDurum').textContent='Email ve şifre gerekli';return}
+ if(!ip&&!i1&&!i2){$('aDurum').textContent='En az bir cihaz ekle';return}
+ if([ip,i1,i2].some(x=>x&&!/^\d{1,3}(\.\d{1,3}){3}$/.test(x))){$('aDurum').textContent='IP şöyle olmalı: 192.168.1.42';return}
+ if(Y)Y.ayarKaydet(e,s,ip,i1,i2);
+ $('aDurum').textContent='Kaydedildi ✓';
+ setTimeout(()=>$('ayarKatman').style.display='none',700);
+};
+$('aBulBtn').onclick=()=>{if(!Y)return;$('aBulBtn').disabled=true;$('aBulBtn').textContent='Aranıyor…';Y.cihazBul()};
+window.cihazlar=l=>{
+ $('aBulBtn').disabled=false;$('aBulBtn').textContent='Cihazları otomatik bul';
+ const priz=l.filter(c=>/PLUG/i.test(c.tur)||/^P1/.test(c.model)),isik=l.filter(c=>/BULB/i.test(c.tur)||/^L[59]/.test(c.model));
+ if(priz.length===1||(priz.length&&!$('aIp').value))$('aIp').value=priz[0].ip;
+ const ip=isik.map(c=>c.ip);if(ip.length){$('aIsik1').value=ip[0];if(ip.length>1||$('aIsik2').value===ip[0])$('aIsik2').value=ip[1]||''}
+ const kapali=l.some(c=>c.baglanti==='TPAP');
+ $('aDurum').textContent=!l.length?'Cihaz bulunamadı. Aynı Wi-Fi\'da mısın, ampullerin elektriği açık mı? IP\'yi elle de yazabilirsin.'
+  :`Bulundu: ${priz.length} priz, ${isik.length} ampul. Kaydet'e bas.`+(kapali?' Tapo uygulamasında Third-Party Compatibility kapalı görünüyor, onu aç.':'');
+};
+
+// --- Kamera ve el algılama ---
+let hazirlik=null,akis=null,tur=0;
+const tutmaAcik=new Palm.Tutma(1000),tutmaYumruk=new Palm.Tutma(1000);
+const dol=document.querySelector('#halka .dol');
+const BOLGE=[[0,0,1],[.25,.2,.5],[0,.2,.5],[.5,.2,.5],[.25,.5,.5],[0,.5,.5],[.5,.5,.5],[.25,0,.5]];
+let bolge=0,bosKare=0,sayac=0,hiz=0,parlak=1,elT=-1e9,yaziT=0;
+const halka=(o,kapat)=>{dol.style.strokeDashoffset=377*(1-o);dol.classList.toggle('kapat',!!kapat)};
+function kamKapat(m){tur++;if(akis)akis.getTracks().forEach(t=>t.stop());akis=null;$('v').srcObject=null;$('kam').className='yok';$('kamyazi').textContent='Kamera kapalı';$('dKam').textContent=m;halka(0,false);tutmaAcik.sifirla();tutmaYumruk.sifirla();El.unut()}
+const ol16=document.createElement('canvas');ol16.width=ol16.height=16;const k16=ol16.getContext('2d',{willReadFrequently:true});
+function isikOlc(v){k16.drawImage(v,0,0,16,16);const d=k16.getImageData(0,0,16,16).data;let t=0;for(let i=0;i<d.length;i+=4)t+=d[i]*.3+d[i+1]*.59+d[i+2]*.11;parlak=t/256/255;El.aydinlat(parlak<.32?Math.min(4,.42/Math.max(parlak,.04)):1)}
+const BAG=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
+function iskelet(l,bx,by,bk,vw,vh,iyi){const c=$('iskelet'),n=312;if(c.width!==n)c.width=c.height=n;const x=c.getContext('2d');x.clearRect(0,0,n,n);if(!l)return;
+ const s=n/Math.min(vw,vh),X=q=>(bx+q.x*bk)*vw*s-(vw*s-n)/2,Y2=q=>(by+q.y*bk)*vh*s-(vh*s-n)/2;x.strokeStyle=iyi?'#4fd18b':'#ffc24b';x.lineWidth=5;x.lineCap=x.lineJoin='round';
+ for(const b of BAG){x.beginPath();b.forEach((i,j)=>j?x.lineTo(X(l[i]),Y2(l[i])):x.moveTo(X(l[i]),Y2(l[i])));x.stroke()}}
+function durumYaz(iyiAcik,iyiYumruk,enB,t){
+ const aktif=iyiAcik||iyiYumruk;if(aktif)elT=t;if(!aktif&&t-yaziT<250)return;yaziT=t;
+ if(tutmaAcik.kilit){$('dKam').textContent='Avuç kilitli — priz açık. Tekrar için elini indir';return}
+ if(tutmaYumruk.kilit){$('dKam').textContent='Yumruk kilitli — priz kapalı. Tekrar için elini aç';return}
+ if(iyiAcik){$('dKam').textContent='Açık avuç — sabit tut… (priz açılacak)';return}
+ if(iyiYumruk){$('dKam').textContent='Yumruk — sabit tut… (priz kapanacak)';return}
+ if(enB){$('dKam').textContent='Elini görüyorum: '+(enB.y.kacTane>=2?enB.y.neden:enB.a.neden);return}
+ $('dKam').textContent=t-elT<700?$('dKam').textContent:parlak<.05?'Çok karanlık, elini göremiyorum':t-elT<4000?'Bakıyor, el göremiyorum':`El göremiyorum · ${Math.round(1000/Math.max(60,hiz+8))} kare/sn · ışık %${Math.round(parlak*100)}`;
+}
+function birKare(v,vw,vh,saat){
+ if(sayac++%12===0)isikOlc(v);const o=vw/vh,simdi=saat();
+ let iyiAcik=null,iyiYumruk=null,enB=null;
+ for(const e of El.bul(v,vw,vh,BOLGE[bolge],e=>e.skor>0.7)){
+  const l=e.lm,a=Palm.avuc(l,o,e.el),y=Palm.yumruk(l,o);
+  if(!enB||a.boy>enB.a.boy)enB={a,y,l};
+  if(a.tamam&&(!iyiAcik||a.boy>iyiAcik.boy))iyiAcik=a;
+  if(y.tamam&&(!iyiYumruk||y.boy>iyiYumruk.boy))iyiYumruk=y;
+ }
+ const aktif=iyiAcik||iyiYumruk;
+ if(aktif)bosKare=0;else if(++bosKare>=(((tutmaAcik.bas!==null&&!tutmaAcik.kilit)||(tutmaYumruk.bas!==null&&!tutmaYumruk.kilit))?4:enB?3:1)){bolge=(bolge+1)%BOLGE.length;bosKare=0}
+ iskelet(enB&&enB.l,0,0,1,vw,vh,!!aktif);durumYaz(iyiAcik,iyiYumruk,enB,simdi);
+ const rA=tutmaAcik.kare(iyiAcik,simdi),rY=tutmaYumruk.kare(iyiYumruk,simdi);
+ halka(Math.max(rA.oran,rY.oran),rY.oran>=rA.oran&&rY.oran>0);
+ if(rA.tetik){tutmaYumruk.sifirla();prizGercekAyarla(true,'Avuç')}
+ if(rY.tetik){tutmaAcik.sifirla();prizGercekAyarla(false,'Yumruk')}
+}
+async function kamAc(){const ben=++tur;$('dKam').textContent='Kamera açılıyor…';$('kamyazi').textContent='Açılıyor…';
+ if(akis){akis.getTracks().forEach(t=>t.stop());akis=null}
+ try{
+  const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:1280},height:{ideal:960},frameRate:{ideal:24}}});
+  if(ben!==tur){s.getTracks().forEach(t=>t.stop());return}
+  akis=s;const v=$('v');v.srcObject=s;await v.play();$('kam').className='';$('dKam').textContent='El tanıma hazırlanıyor…';
+  if(!hazirlik)hazirlik=El.baslat().catch(e=>{hazirlik=null;throw e});await hazirlik;
+  if(ben!==tur)return;$('dKam').textContent='Bakıyor';
+  while(ben===tur){const t0=performance.now();
+   if(v.readyState>=2&&v.videoWidth){birKare(v,v.videoWidth,v.videoHeight,()=>performance.now());hiz=hiz*.9+(performance.now()-t0)*.1}
+   await new Promise(r=>setTimeout(r,Math.max(8,60-(performance.now()-t0))))}
+ }catch(e){if(ben!==tur)return;kamKapat(e&&e.name==='NotAllowedError'?'Kamera izni yok':'Kamera açılamadı: '+(e&&e.message||e));}
+}
+
+// --- Arka plan modu: kamerayı Android servisi kullanır ---
+const arkaBaslat=()=>{kamKapat('Arka planda çalışıyor');$('kamyazi').textContent='Arka planda';setTimeout(()=>{if(arka)Y.arkaPlan(true)},500)};
+$('aArka').onclick=()=>{if(!Y)return;arka=!arka;ciz();if(arka)arkaBaslat();else{Y.arkaPlan(false);if(ayar.kam)kamAc();else $('dKam').textContent='Kapalı'}};
+window.servisDurum=m=>{if(m==='DURDU'){arka=false;ciz();if(ayar.kam)kamAc();else $('dKam').textContent='Kapalı'}else if(arka)$('dKam').textContent=m};
+window.servisKontrol=()=>{if(arka&&!Y.arkaPlanIstenen())window.servisDurum('DURDU')};
+if(Y)Y.guncelleBak(false);
+window.prizDurum=a=>{durum.priz=a;ciz()};
+window.servisSonuc=(ok,mesaj,acik)=>{if(ok)durum.priz=acik;ciz();$('ne').textContent=mesaj;$('ucyari').textContent=ok?'':mesaj};
+ciz();if(arka)arkaBaslat();else if(ayar.kam)kamAc();
+document.addEventListener('visibilitychange',()=>{if(arka||!ayar.kam)return;document.hidden?kamKapat('Duraklatıldı'):kamAc()});
+new MutationObserver(()=>{$('ipucu').textContent=$('dKam').textContent}).observe($('dKam'),{childList:true,characterData:true,subtree:true});
+window._test={durum,ayar,birKare,hiz:()=>hiz};
+}</script></body></html>

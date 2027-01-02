@@ -1,11 +1,18 @@
-name: APK Derle
+name: APK Derle ve Yayınla
 on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apk-${{ github.ref }}
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      SURUM_KODU: ${{ github.run_number }}
+      SURUM_ADI: 3.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -15,11 +22,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.7'
-      - run: unzip -q AkilliOdaPro_kaynak.zip
-      - run: sed -i 's/isMinifyEnabled/minifyEnabled/' project/app/build.gradle
-      - run: sed -i 's/bAyar{position:/bAyar{z-index:2;position:/' project/app/src/main/assets/index.html
       - run: gradle -p project :app:assembleDebug
+      - name: Sürüm dosyaları
+        run: |
+          mkdir cikti
+          cp project/app/build/outputs/apk/debug/app-debug.apk cikti/AkilliOdaPro.apk
+          jq -n --argjson kod "$SURUM_KODU" --arg ad "$SURUM_ADI" \
+            --arg sha256 "$(sha256sum cikti/AkilliOdaPro.apk | cut -d' ' -f1)" \
+            --rawfile notlar project/YENILIKLER.txt \
+            '{kod:$kod, ad:$ad, sha256:$sha256, notlar:$notlar}' | tee cikti/surum.json
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner verify --print-certs cikti/AkilliOdaPro.apk
       - uses: actions/upload-artifact@v6
         with:
           name: AkilliOdaPro-apk
-          path: project/app/build/outputs/apk/debug/app-debug.apk
+          path: cikti/
+      # Uygulama yeni sürümü buradan indirir
+      - name: Yayınla
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$SURUM_KODU" cikti/AkilliOdaPro.apk cikti/surum.json --target "$GITHUB_SHA" --title "Akıllı Oda Pro $SURUM_ADI" --notes-file project/YENILIKLER.txt --latest
