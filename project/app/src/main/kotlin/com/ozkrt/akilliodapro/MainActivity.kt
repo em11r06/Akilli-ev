@@ -128,6 +128,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         gorunur = true
+        guncelleme.gorundu()
         EvAgi.basla(this)
         Bulut.dinleyici = { d -> jsCagir("window.bulutDurum && window.bulutDurum($d)") }
         ElServisi.dinleyici = { m -> jsCagir("window.servisDurum && window.servisDurum(${JSONObject.quote(m)})") }
@@ -144,6 +145,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         gorunur = false
+        guncelleme.gizlendi()
+        SesYonetici.ogret(this, false)
         Bulut.dinleyici = null
         ElServisi.dinleyici = null
         ElServisi.sonucDinleyici = null
@@ -258,6 +261,21 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun guncelle() { runOnUiThread { guncelleme.kur() } }
+
+        @JavascriptInterface
+        fun guncelleElle() { runOnUiThread { guncelleme.elleKur() } }
+
+        @JavascriptInterface
+        fun guncelleTarayici() { runOnUiThread { guncelleme.tarayici() } }
+
+        @JavascriptInterface
+        fun alkisOgret(basla: Boolean) = SesYonetici.ogret(this@MainActivity, basla)
+
+        @JavascriptInterface
+        fun alkisUnut() = SesYonetici.ogretiUnut(this@MainActivity)
+
+        @JavascriptInterface
+        fun isikGecmis(): String = Gecmis.oku(this@MainActivity).toString()
 
         @JavascriptInterface
         fun prizAyarla(acik: Boolean, uzak: Boolean) {

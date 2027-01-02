@@ -73,6 +73,12 @@ class Ses implements Dinleyici.Olay {
         if (yeniSes) { bosSayi = 0; if (motorlar.isEmpty()) motorBul(); }
         if (calis) guncelle();
     }
+    void benimAlkisim(float[] o) { d.benimAlkisim(o); }
+    /** Öğretmeyi başlatır ya da bırakır; mikrofon açık değilse false. */
+    boolean ogret(boolean basla) {
+        if (basla && (!calis || !alkis || is == null)) return false;
+        d.ogretmeye(basla); return true;
+    }
     void basla() { calis = true; guncelle(); }
     void dur() { calis = false; mikKapat(); srKapat(); b.olay("konus", "0"); }
 
@@ -122,6 +128,13 @@ class Ses implements Dinleyici.Olay {
     public void ciftAlkis() { if (alkis) gonder("alkis2", ""); }
     public void tekAlkis() { if (alkis) gonder("alkis1", ""); }
     public void ilkAlkis() { if (alkis) gonder("alkis0", ""); }
+    public void ogretim(int kac, boolean bitti, float[] ornek) {
+        if (!bitti) { gonder("ogret", "" + kac); return; }
+        if (ornek == null) { gonder("ogret", "olmadi"); return; }
+        StringBuilder s = new StringBuilder();
+        for (float v : ornek) s.append(s.length() == 0 ? "" : ",").append(v);
+        gonder("ornek", s.toString());
+    }
     public void konusma(final short[] pcm) {
         if (!ses) return;
         h.post(new Runnable() { public void run() { if (!calis || !ses || canli) return; if (mesgul) bekleyen = pcm; else tani(pcm); } });

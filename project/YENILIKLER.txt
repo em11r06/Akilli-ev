@@ -1,2 +1,4 @@
-Evde değilken de kullan: butonlar internetten çalışır (Bağlan'a bas)
-Arka plan uygulama her açıldığında kendiliğinden başlar, evden çıkınca uyur
+Alkış baştan yazıldı: kapı, klavye, konuşma gibi seslere aldanmaz
+Alkışını öğret: uygulama senin alkışını tanır
+Işığı en son neyin değiştirdiği listelenir
+Güncelleme düzeltildi

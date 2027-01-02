@@ -39,6 +39,7 @@ object SesYonetici : Ses.Bildir {
             val s = ses ?: Ses(app, this).also { ses = it }
             val p = PrizKontrol.ayarlar(app)
             s.ayar(!uyku && p.getBoolean("alkis", true), !uyku && p.getBoolean("ses", true), p.getBoolean("basKelime", true), p.getInt("hassas", 1))
+            s.benimAlkisim(ornek(app))
             if (!calisiyor) { calisiyor = true; s.basla() }
             if (uyku) { olay("dAlkis", "Evde değilsin, uyuyor"); olay("dSes", "Evde değilsin, uyuyor") }
         } else {
@@ -55,7 +56,19 @@ object SesYonetici : Ses.Bildir {
     fun ayarOku(c: Context): JSONObject = PrizKontrol.ayarlar(c).let {
         JSONObject().put("alkis", it.getBoolean("alkis", true)).put("ses", it.getBoolean("ses", true))
             .put("bas", it.getBoolean("basKelime", true)).put("has", it.getInt("hassas", 1))
+            .put("ogrendi", it.contains(ORNEK))
     }
+
+    private const val ORNEK = "alkisim1"
+    private fun ornek(c: Context): FloatArray? = PrizKontrol.ayarlar(c).getString(ORNEK, null)?.let { s ->
+        try { s.split(",").map { it.toFloat() }.toFloatArray() } catch (e: NumberFormatException) { null }
+    }
+
+    /** Kullanıcının kendi alkışını öğretmesi (ekran açıkken). */
+    fun ogret(c: Context, basla: Boolean) { ana.post { guncelle(c); if (ses?.ogret(basla) != true && basla) olay("ogret", "mikrofon") } }
+    fun ogretiUnut(c: Context) { PrizKontrol.ayarlar(c).edit().remove(ORNEK).apply(); ana.post { guncelle(c) } }
+
+    private var sonDuyulan = ""
 
     /** Ev durumu değişince. */
     fun tazele() { c?.let { guncelle(it) } }
@@ -66,7 +79,13 @@ object SesYonetici : Ses.Bildir {
         val app = c ?: return
         when (tur) {
             "alkis2" -> IsikKontrol.degistir(app, "Çift alkış") { titret(app, it) }
+            "duyulan" -> sonDuyulan = veri
             "komut" -> komut(app, veri)
+            "ornek" -> {
+                PrizKontrol.ayarlar(app).edit().putString(ORNEK, veri).apply()
+                ses?.benimAlkisim(ornek(app)); titret(app, true)
+                return dinleyici?.invoke("ogret", "tamam") ?: Unit
+            }
         }
         dinleyici?.invoke(tur, veri)
     }
@@ -74,10 +93,11 @@ object SesYonetici : Ses.Bildir {
     private fun komut(app: Context, k: String) {
         val (ne, deger) = k.split(":", limit = 2)
         val uzak = EvAgi.disarida       // dışarıdayken komut ancak butona basılarak gelebilir
+        val neyle = if (sonDuyulan.isEmpty()) "Ses" else "Ses “$sonDuyulan”"
         when (ne) {
-            "isik" -> IsikKontrol.ac(app, deger == "1", "Ses", uzak) { titret(app, it) }
-            "renk" -> IsikKontrol.renkVer(app, deger, "Ses", uzak) { titret(app, it) }
-            "parlak" -> IsikKontrol.parlaklik(app, deger, "Ses", uzak) { titret(app, it) }
+            "isik" -> IsikKontrol.ac(app, deger == "1", neyle, uzak) { titret(app, it) }
+            "renk" -> IsikKontrol.renkVer(app, deger, neyle, uzak) { titret(app, it) }
+            "parlak" -> IsikKontrol.parlaklik(app, deger, neyle, uzak) { titret(app, it) }
             "priz" -> PrizKontrol.ayarla(app, deger == "1", uzak) { tamam, mesaj ->
                 titret(app, tamam)
                 ElServisi.sonucDinleyici?.invoke(tamam, mesaj, deger == "1")

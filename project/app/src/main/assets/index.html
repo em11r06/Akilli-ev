@@ -42,7 +42,7 @@ main{padding:14px 16px 28px;max-width:560px;margin:auto}
 #duyulan{color:var(--soluk);font-size:15px}
 .sec{display:flex;background:var(--yuzey);border-radius:12px;overflow:hidden}.sec button{padding:8px 12px;font-size:15px}.sec button[aria-pressed=true]{background:var(--guc);color:#04261a}
 .dugme{flex:none;background:var(--yuzey);border-radius:12px;padding:10px 14px}
-#yeni{display:none;align-items:center;gap:12px;background:#1f4b38;border-radius:12px;padding:12px;margin-bottom:12px}#yeni.var{display:flex}#yeni div{flex:1;min-width:0}#yeni small{display:block;color:#b9dccb;white-space:pre-line}#yeni button{flex:none;background:var(--guc);color:#04261a;font-weight:600;border-radius:10px;padding:10px 14px}
+[hidden]{display:none!important}#yeni{display:none;flex-wrap:wrap;align-items:center;gap:12px;background:#1f4b38;border-radius:12px;padding:12px;margin-bottom:12px}#yeni.var{display:flex}#yeni div{flex:1;min-width:150px}#yeni small{display:block;color:#b9dccb;white-space:pre-line}#yeni button{flex:none;background:var(--guc);color:#04261a;font-weight:600;border-radius:10px;padding:10px 14px}
 #ucyari:empty{display:none}#ucyari{background:#5a2c20;border-radius:12px;padding:12px;margin:0 0 12px}
 .katman{position:fixed;inset:0;background:#000c;display:none;place-items:center;padding:20px;z-index:50}
 .katman{overflow-y:auto}.kutu label{display:block;font-size:14px;color:var(--soluk);margin-bottom:4px}
@@ -74,7 +74,7 @@ main{padding:14px 16px 28px;max-width:560px;margin:auto}
 <svg id="halka" viewBox="0 0 132 132" aria-hidden="true"><circle class="iz" cx="66" cy="66" r="60"/><circle class="dol" cx="66" cy="66" r="60"/></svg>
 <div id="ipucu"></div></section>
 <main>
-<div id="yeni"><div><b id="yeniAd">Yeni sürüm var</b><small id="yeniNot"></small></div><button id="bGuncelle">Güncelle</button></div>
+<div id="yeni"><div><b id="yeniAd">Yeni sürüm var</b><small id="yeniNot"></small></div><button id="bGuncelle">Güncelle</button><button id="bTarayici" hidden>Tarayıcıdan indir</button></div>
 <div class="ana"><button id="bIsik"><b>Işık</b><span id="sIsik">Açık</span></button><button id="bPriz"><b>Priz (P110)</b><span id="sPriz">Açık</span></button></div>
 <div class="renkler" id="renkler" role="group" aria-label="Işık rengi"></div>
 <div class="parlak"><label for="parlak">Parlaklık</label><input type="range" id="parlak" min="1" max="100" value="100"><output id="parlakYazi">%100</output></div>
@@ -84,9 +84,11 @@ main{padding:14px 16px 28px;max-width:560px;margin:auto}
 <div class="satir"><div><b>Arka planda algıla</b><small>El, alkış ve ses ekran kilitliyken de çalışır. Evden çıkınca uyur.</small><small id="dPil"></small><small id="dSon"></small></div><button class="anahtar" role="switch" id="aArka" aria-label="Arka planda algıla"></button></div>
 <div class="satir"><div><b>Açık avuç → aç · Yumruk → kapat</b><small id="dKam">Bekliyor</small></div><button class="anahtar" role="switch" id="aKam" aria-label="Kamera"></button></div>
 <div class="satir"><div><b>Çift alkış → ışık</b><small id="dAlkis">Bekliyor</small></div><button class="anahtar" role="switch" id="aAlkis" aria-label="Alkış dinleme"></button></div>
+<div class="satir"><div><b id="ogBas">Alkışını öğret</b><small id="ogYazi">Sadece senin alkışını tanısın, başka seslere aldanmasın</small></div><button class="dugme" id="bOgret">Öğret</button></div>
+<div class="satir"><div><b>Işığı en son ne değiştirdi</b><small id="gecmis" style="white-space:pre-line">Henüz kayıt yok</small></div></div>
 <div class="satir"><div><b>Ses → ışık ve priz</b><small id="dSes">Bekliyor</small></div><button class="anahtar" role="switch" id="aSes" aria-label="Sürekli ses dinleme"></button></div>
 <div class="satir"><div><b>“Oda” diye başlamak şart</b><small>Videodaki konuşmalar karışmasın diye</small></div><button class="anahtar" role="switch" id="aBas" aria-label="Oda kelimesi şart"></button></div>
-<div class="satir" style="flex-wrap:wrap"><div style="min-width:150px"><b>Alkış hassasiyeti</b><small>Duymuyorsa yükselt</small></div><div class="sec" id="has" style="flex:none"><button data-h="0">Az</button><button data-h="1">Normal</button><button data-h="2">Çok</button></div></div>
+<div class="satir" style="flex-wrap:wrap"><div style="min-width:150px"><b>Alkış hassasiyeti</b><small>Duymuyorsa yükselt, kendiliğinden çalışıyorsa düşür</small></div><div class="sec" id="has" style="flex:none"><button data-h="0">Az</button><button data-h="1">Normal</button><button data-h="2">Çok</button></div></div>
 <div class="satir" style="flex-wrap:wrap"><div><b>Evde değilken de kullan</b><small id="dBulut">Kapalı</small></div><button class="dugme" id="bBulut">Bağlan</button>
 <form id="kodForm" style="display:none;gap:8px;width:100%"><input id="bulutKod" inputmode="numeric" autocomplete="one-time-code" placeholder="E-postana gelen kod" aria-label="Doğrulama kodu" style="flex:1;min-width:0;margin:0"><button class="dugme">Onayla</button></form></div>
 <div class="satir"><div><b>Güncelleme</b><small id="dSurum"></small></div><button class="dugme" id="bBak">Denetle</button></div>
@@ -137,7 +139,7 @@ function isikCiz(d){ // ampulün bildirdiği gerçek duruma göre
  if(renk){document.documentElement.style.setProperty('--lamba',RENK[renk][1]);document.documentElement.style.setProperty('--odaisik',RENK[renk][2])}
  ciz();
 }
-const isikSonuc=window.isikSonuc=(ok,mesaj,d)=>{if(ok){isikCiz(d);if(mesaj){$('ne').textContent=mesaj;if(Y&&mesaj.startsWith('Buton'))Y.titret()}$('ucyari').textContent=''}else{$('ne').textContent='Işık değişmedi';$('ucyari').textContent=mesaj}};
+const isikSonuc=window.isikSonuc=(ok,mesaj,d)=>{if(ok){isikCiz(d);if(mesaj){$('ne').textContent=mesaj;if(Y&&mesaj.startsWith('Buton'))Y.titret()}$('ucyari').textContent='';if(mesaj)gecmisCiz()}else{$('ne').textContent='Işık değişmedi';$('ucyari').textContent=mesaj}};
 $('bIsik').onclick=()=>isikYolla(()=>Y.isikAyarla(!durum.isik),durum.isik?'Işık kapanıyor…':'Işık açılıyor…');
 $('parlak').oninput=()=>$('parlakYazi').textContent='%'+$('parlak').value;
 $('parlak').onchange=()=>isikYolla(()=>Y.isikParlak(+$('parlak').value),`Işık %${$('parlak').value}…`);
@@ -151,26 +153,46 @@ document.querySelectorAll('#has button').forEach(b=>b.onclick=()=>{sesA.has=+b.d
 const KONUS=$('konus').textContent;$('konus').onclick=()=>{if(Y)Y.konus()};
 window.olay=(t,d)=>{
  if(t==='alkis0')$('ne').textContent='1. alkışı duydum, ikinciyi bekliyorum…';
- else if(t==='alkis1')$('ne').textContent='İkinci alkışı duyamadım. Hassasiyeti “Çok” yap ya da biraz daha sert alkışla';
+ else if(t==='alkis1')$('ne').textContent='İkinci alkışı duyamadım.'+(sesA.ogrendi?' Biraz daha sert alkışla':' Aşağıdan alkışını öğretirsen çok daha iyi tanır');
+ else if(t==='ogret')ogretOlay(d);
  else if(t==='alkis2')$('ne').textContent='Çift alkış…';
  else if(t==='duyulan')$('duyulan').textContent=d?`Duyduğum: “${d}”`:'';
  else if(t==='dAlkis'||t==='dSes')$(t).textContent=d;
  else if(t==='konus'){$('konus').className=d==='1'?'dinle':'';$('konus').textContent=d==='1'?'Dinliyorum…':KONUS}
  else if(t==='uyari')$('ucyari').textContent=d;
 };
+// --- Alkışı öğretme ---
+let ogr=0;const ogYaz=m=>$('ogYazi').textContent=m;
+function ogCiz(m){$('bOgret').textContent=ogr?'Vazgeç':sesA.ogrendi?'Unut':'Öğret';$('ogBas').textContent=ogr?'Alkışla':sesA.ogrendi?'Alkışını tanıyor':'Alkışını öğret';ogYaz(m||(sesA.ogrendi?'Kaçırıyorsa Unut’a basıp yeniden öğret':'Sadece senin alkışını tanısın, başka seslere aldanmasın'))}
+function ogBit(m){clearTimeout(ogr);ogr=0;ogCiz(m)}
+const ogSure=()=>{clearTimeout(ogr);ogr=setTimeout(()=>{Y.alkisOgret(false);ogBit('Yeterince alkış duyamadım. Telefona biraz yaklaşıp tekrar dene')},25000)};
+function ogretOlay(d){if(d==='tamam'){sesA.ogrendi=true;ogBit('Öğrendi ✓ Artık iki kez alkışla');return}
+ if(d==='olmadi'){ogBit('Alkışlar birbirine benzemedi. Sessizken, hep aynı şekilde alkışlayıp tekrar dene');return}
+ if(d==='mikrofon'){ogBit('Mikrofon kapalı ya da evde değilsin. “Çift alkış”ı açıp tekrar dene');return}
+ if(ogr){ogSure();ogYaz(`${d} / 8 alkış duydum`)}}
+$('bOgret').onclick=()=>{if(!Y)return;if(ogr){Y.alkisOgret(false);ogBit()}else if(sesA.ogrendi){sesA.ogrendi=false;Y.alkisUnut();ogCiz()}else{ogSure();ogCiz('Telefon her zamanki yerinde dursun. Sen de her zamanki yerinden 8 kez, birer saniye arayla alkışla');Y.alkisOgret(true)}};
+ogCiz();
+// --- Işığın geçmişi ---
+function gecmisCiz(){if(!Y)return;const l=JSON.parse(Y.isikGecmis());if(l.length)$('gecmis').textContent=l.map(x=>new Date(x.t).toLocaleString('tr',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · '+x.ne).join('\n')}
+gecmisCiz();
 sesKaydet();if(Y)Y.isikDurum(); // sayfa geç yüklendiyse güncel durumu iste
 
 // --- Güncelleme ---
 if(Y)$('dSurum').textContent='Sürüm '+Y.surum();
 const surumYazi=$('dSurum').textContent;
-window.guncelleme=(t,d)=>{const yaz=m=>$('dSurum').textContent=surumYazi+(m?' · '+m:'');
- if(t==='var'){const s=JSON.parse(d);$('yeniAd').textContent='Yeni sürüm: '+s.ad;$('yeniNot').textContent=s.notlar||'';$('yeni').className='var';yaz('yeni sürüm var')}
+let elle=false,kurBekle=0;
+const gDugme=(m,kapali)=>{$('bGuncelle').textContent=m;$('bGuncelle').disabled=!!kapali};
+const elleGec=m=>{elle=true;gDugme('Kurulumu aç');$('bTarayici').hidden=false;if(m)$('yeniNot').textContent=m};
+window.guncelleme=(t,d)=>{const yaz=m=>$('dSurum').textContent=surumYazi+(m?' · '+m:'');clearTimeout(kurBekle);
+ if(t==='var'){if(elle||$('bGuncelle').disabled)return;const s=JSON.parse(d);$('yeniAd').textContent='Yeni sürüm: '+s.ad;$('yeniNot').textContent=s.notlar||'';$('yeni').className='var';yaz('yeni sürüm var')}
  else if(t==='guncel')yaz('en son sürüm');
- else if(t==='iniyor'){$('bGuncelle').disabled=true;$('bGuncelle').textContent=d==='100'?'Kuruluyor…':`%${d}`}
- else if(t==='hata'){$('ucyari').textContent=d;yaz('');$('bGuncelle').disabled=false;$('bGuncelle').textContent='Güncelle'}
- if(d==='100')setTimeout(()=>{$('bGuncelle').disabled=false;$('bGuncelle').textContent='Güncelle'},4000)};
+ else if(t==='iniyor'){gDugme(d==='100'?'Kuruluyor…':`%${d}`,true);if(d==='100')kurBekle=setTimeout(()=>elleGec('İndi ama telefon kurulum ekranını açmadı. Aşağıdaki butonla aç, sonra “Güncelle”ye bas.'),12000)}
+ else if(t==='onay')elleGec((d?d+'. ':'')+'İndi. Telefonun sorusunda “Güncelle”ye bas. Soru çıkmadıysa Kurulumu aç’a bas.');
+ else if(t==='elle')elleGec(d);
+ else if(t==='hata'){$('yeniNot').textContent=d;if($('yeni').className!=='var')$('ucyari').textContent=d;yaz('');elle=false;$('bTarayici').hidden=false;gDugme('Güncelle')}};
+$('bTarayici').onclick=()=>Y.guncelleTarayici();
 $('bBak').onclick=()=>{if(Y){$('dSurum').textContent=surumYazi+' · bakılıyor…';Y.guncelleBak(true)}};
-$('bGuncelle').onclick=()=>{if(Y){$('ucyari').textContent='';Y.guncelle()}};
+$('bGuncelle').onclick=()=>{if(!Y)return;$('ucyari').textContent='';elle?Y.guncelleElle():Y.guncelle()};
 
 // --- Tapo ayar katmanı ---
 function ayarAc(){
@@ -261,7 +283,7 @@ const arkaBaslat=()=>{kamKapat('Arka planda çalışıyor');$('kamyazi').textCon
 $('aArka').onclick=()=>{if(!Y)return;arka=!arka;ciz();if(arka)arkaBaslat();else{Y.arkaPlan(false);if(ayar.kam)kamAc();else $('dKam').textContent='Kapalı'}};
 window.servisDurum=m=>{if(m==='DURDU'){arka=false;ciz();if(ayar.kam)kamAc();else $('dKam').textContent='Kapalı'}else if(arka)$('dKam').textContent=m};
 // Uygulama her açıldığında: istenen ama durmuş arka plan yeniden başlar
-window.servisKontrol=()=>{const i=Y.arkaPlanIstenen();if(arka&&!i)window.servisDurum('DURDU');else if(i&&!Y.arkaCalisiyor()){arka=true;ciz();arkaBaslat()}pilYaz()};
+window.servisKontrol=()=>{const i=Y.arkaPlanIstenen();if(arka&&!i)window.servisDurum('DURDU');else if(i&&!Y.arkaCalisiyor()){arka=true;ciz();arkaBaslat()}pilYaz();gecmisCiz()};
 function pilYaz(){const k=arka&&Y&&Y.pilKisitli();$('dPil').textContent=k?'⚠ Pil kısıtlaması açık, telefon kapatabilir. Düzeltmek için dokun':'';const s=Y?Y.sonKapanma():'';$('dSon').textContent=s?'Son kapanma: '+s:''}
 $('dPil').onclick=()=>Y.pilAc();
 window.evDurum=d=>{if(d&&arka)$('dKam').textContent='Evde değilsin, uyuyor'};

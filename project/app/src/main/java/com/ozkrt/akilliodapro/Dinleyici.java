@@ -7,6 +7,8 @@ public class Dinleyici {
         void tekAlkis();
         void ilkAlkis();
         void konusma(short[] pcm);
+        /** Alkış öğretilirken: kaçıncı vuruş; bitince örnek (vuruşlar birbirine benzemediyse null). */
+        default void ogretim(int kac, boolean bitti, float[] ornek) {}
     }
 
     static final int HOP = 160;           // 10 ms
@@ -25,7 +27,6 @@ public class Dinleyici {
     // alkış durumu
     private long adayKare = -1; private double adayDb;
     private long alkis1 = -1, alkis2 = -1; private double db1;
-    private long sonBozucu = -1000;
 
     // konuşma durumu
     private final short[] halka = new short[16000 * 7];
@@ -65,58 +66,84 @@ public class Dinleyici {
         n++;
     }
 
-    // Alkış adayları: "kesin" = çabuk sönen, geniş bantlı vuruş. Çiftin en az biri kesin olmalı, diğeri daha gevşek kabul edilir.
-    private boolean kesin1;
+    // Kısa ve keskin her vuruş adaydır; gerçekten el çırpma mı, sesin rengine bakan Alkis sınıfı karar verir.
 
     private void alkisBak() {
-        double esik = hassasiyet == 0 ? -32 : hassasiyet == 1 ? -38 : -48;   // en düşük şiddet
-        double ustu = hassasiyet == 0 ? 20 : hassasiyet == 1 ? 14 : 11;      // ortamın ne kadar üstünde
+        int h = hassasiyet;
+        double esik = h == 0 ? -40 : h == 1 ? -44 : -50;     // en düşük şiddet
+        double ustu = h == 0 ? 16 : h == 1 ? 13 : 11;        // ortamın ne kadar üstünde
         double v = y(n);
         if (adayKare < 0) {
             double once = -200;
             for (long k = n - 7; k <= n - 3; k++) once = Math.max(once, y(k));
-            boolean yeni = n - Math.max(alkis1, alkis2) > 14;
-            if (yeni && v > esik && v > zeminY + ustu && v > once + 9) { adayKare = n; adayDb = v; }
+            if (n - sonAday > 14 && v > zeminY + 8 && v > once + 7) { adayKare = n; adayDb = v; }
         } else {
             if (v > adayDb && n - adayKare <= 3) adayDb = v;
-            if (n - adayKare == 14) {
-                double son = -200; for (long k = n - 3; k <= n; k++) son = Math.max(son, y(k));
-                double tiz = adayDb - enBuyukT(adayKare, adayKare + 3);
-                boolean kesin = son < adayDb - 9 && tiz > -15, gevsek = son < adayDb - 5 && tiz > -19;
-                long k = adayKare; adayKare = -1;
-                if (kesin || gevsek) vurus(k, adayDb, kesin); else { iptal(k); }
+            if (n - adayKare == BEKLE) {
+                long k = adayKare; adayKare = -1; sonAday = k;
+                boolean guclu = adayDb > esik && adayDb > zeminY + ustu;
+                float[] f = guclu || izle != null ? Alkis.oznitelik(halka, yazilan, (int) ((n - k + 1) * HOP)) : null;
+                if (izle != null && guclu) izle.aday(k, adayDb, f);
+                if (ogrenilen != null) { if (guclu) ogret(k, f); return; }
+                vurus(k, adayDb, guclu ? alkis.olasilik(f) : 0);
             }
         }
         // ikinciden sonra kısa sessizlik: üçüncü vuruş ya da gürültü gelmezse geçerli
-        if (alkis2 >= 0 && adayKare < 0 && n - alkis2 > 42) {
+        if (alkis2 >= 0 && adayKare < 0 && n - alkis2 > 45) {
             double son = -200; for (long k = alkis2 + 24; k <= n; k++) son = Math.max(son, y(k));
-            boolean sessiz = son < db1 - 7;
+            boolean sessiz = son < Math.min(db1, db2) - 7;
             alkis1 = alkis2 = -1;
-            if (sessiz) olay.ciftAlkis(); else sonBozucu = n;
+            if (sessiz) olay.ciftAlkis();
         }
-        if (alkis1 >= 0 && alkis2 < 0 && adayKare < 0 && n - alkis1 > ARA + 15) { boolean g = kesin1; alkis1 = -1; if (g) olay.tekAlkis(); }
+        if (alkis1 >= 0 && alkis2 < 0 && adayKare < 0 && n - alkis1 > ara() + 15) { alkis1 = -1; olay.tekAlkis(); }
     }
-    static final int ARA = 110;   // iki alkış arası en çok 1,1 sn
+    static final int BEKLE = 15;
+    static final int OGRETIM = 8;
+    private final Alkis alkis = new Alkis();
+    private volatile java.util.List<float[]> ogrenilen;
+    private long sonOgrenilen;
 
-    private double enBuyukT(long a, long b) { double m = -200; for (long k = a; k <= b; k++) m = Math.max(m, t(k)); return m; }
-    private void iptal(long k) { alkis1 = alkis2 = -1; sonBozucu = k; }
+    public void benimAlkisim(float[] o) { alkis.benimki(o); kisisel = o != null; }
+    private volatile boolean kisisel;
+    public void ogretmeye(boolean basla) { ogrenilen = basla ? new java.util.ArrayList<>() : null; alkis1 = alkis2 = -1; }
 
-    private void vurus(long k, double db, boolean kesin) {
-        if (alkis2 >= 0) { iptal(k); return; }                      // 3. vuruş: alkış tufanı, klavye...
+    private void ogret(long k, float[] f) {
+        java.util.List<float[]> l = ogrenilen;
+        if (l == null || (!l.isEmpty() && k - sonOgrenilen < 30)) return;      // yankıyı ikinci alkış sayma
+        sonOgrenilen = k; l.add(f);
+        boolean bitti = l.size() >= OGRETIM;
+        if (bitti) ogrenilen = null;
+        olay.ogretim(l.size(), bitti, bitti ? Alkis.ogren(l) : null);
+    }
+    private long sonAday = -100; private double db2, p1;
+    private final long[] vuruslar = new long[8]; private int vurusNo = 0;
+    private int ara() { return hassasiyet == 0 ? 80 : hassasiyet == 1 ? 95 : 110; }   // iki alkış arası en çok (10 ms)
+
+    /** Testte her adayın özniteliklerini almak için. */
+    interface Izle { void aday(long kare, double db, float[] f); }
+    Izle izle;
+
+    private double enBuyukY(long a, long b) { double m = -200; for (long k = Math.max(a, n - GECMIS + 1); k <= b; k++) m = Math.max(m, y(k)); return m; }
+
+    private void vurus(long k, double db, double p) {
+        double tek = (kisisel ? ESIK_K : ESIK)[hassasiyet], cift = (kisisel ? CIFT_K : CIFT)[hassasiyet];
+        int once = 0;                                               // son 1,5 sn'deki başka vuruşlar: klavye, müzik, konuşma
+        for (long x : vuruslar) if (x > 0 && k - x <= 150 && x != alkis1) once++;
+        vuruslar[vurusNo++ % vuruslar.length] = k;
+        if (alkis2 >= 0) { if (db > Math.min(db1, db2) - 12) alkis1 = alkis2 = -1; return; }   // 3. vuruş
+        if (p < tek) { if (alkis1 >= 0 && db > db1 - 12) alkis1 = -1; return; }                  // alkış değil
         if (alkis1 >= 0) {
-            long ara = k - alkis1;
-            double araDb = 0; int s = 0;
-            for (long i = Math.max(alkis1 + 14, k - 100); i < k - 2; i++) { araDb += y(i); s++; }
-            boolean uygun = ara >= 17 && ara <= ARA && Math.abs(db - db1) <= 16 && (s == 0 || araDb / s < Math.min(db, db1) - 7) && (kesin || kesin1);
-            if (uygun) { alkis2 = k; return; }
-            if (ara < 17) { iptal(k); return; }
-            alkis1 = -1;                                            // bu vuruş yeni bir çiftin ilki olabilir
+            long a = k - alkis1;
+            double ortada = enBuyukY(alkis1 + 16, k - 3);
+            boolean uygun = a >= 18 && a <= ara() && Math.abs(db - db1) <= 12 && (a < 20 || ortada < Math.max(db, db1) - 8) && (p + p1) / 2 > cift;
+            if (uygun) { alkis2 = k; db2 = db; return; }
+            alkis1 = -1;
+            if (a < 18) return;
         }
-        if (k - sonBozucu < 35) { sonBozucu = k; return; }
-        double once = 0; int s = 0; for (long i = Math.max(0, k - 40); i <= k - 3; i++) { once += y(i); s++; }
-        if (s > 0 && once / s > db - 10) { sonBozucu = k; return; }
-        alkis1 = k; db1 = db; kesin1 = kesin; if (kesin) olay.ilkAlkis();
+        if (once > (hassasiyet == 2 ? 1 : 0)) return;
+        alkis1 = k; db1 = db; p1 = p; olay.ilkAlkis();
     }
+    static double[] ESIK = {.25, .12, .05}, CIFT = {.4, .25, .12}, ESIK_K = {.6, .45, .3}, CIFT_K = {.75, .6, .4};
 
     private void konusmaBak(double dT) {
         boolean sesli = dT > Math.max(-48, zeminT + 9);

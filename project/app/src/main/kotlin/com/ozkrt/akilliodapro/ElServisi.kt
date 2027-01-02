@@ -43,6 +43,18 @@ class ElServisi : LifecycleService() {
         private const val BILDIRIM = 7
         private const val BILDIRIM_DURDU = 8
 
+        private fun kanalAc(c: Context) = c.getSystemService(NotificationManager::class.java)
+            .createNotificationChannel(NotificationChannel(KANAL, "Arka planda algılama", NotificationManager.IMPORTANCE_LOW))
+
+        /** Dokununca uygulamayı açan bildirim; kamera ve mikrofon ancak uygulama açılınca başlayabilir. */
+        fun dokunBildir(c: Context, baslik: String, yazi: String) {
+            kanalAc(c)
+            val ac = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+            c.getSystemService(NotificationManager::class.java).notify(BILDIRIM_DURDU, NotificationCompat.Builder(c, KANAL)
+                .setSmallIcon(R.drawable.ic_bildirim).setContentTitle(baslik).setContentText(yazi)
+                .setContentIntent(ac).setAutoCancel(true).build())
+        }
+
         @Volatile var calisiyor = false
             private set
         /** Uygulama ekranı açıksa durum yazılarını buradan alır. */
@@ -138,16 +150,9 @@ class ElServisi : LifecycleService() {
         wifi?.let { if (it.isHeld) it.release() }; wifi = null
     }
 
-    private fun durduBildir() {
-        kanalAc()
-        val ac = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        getSystemService(NotificationManager::class.java).notify(BILDIRIM_DURDU, NotificationCompat.Builder(this, KANAL)
-            .setSmallIcon(R.drawable.ic_bildirim).setContentTitle("Akıllı Oda durdu")
-            .setContentText("Telefon uygulamayı kapattı. Devam etmesi için dokun").setContentIntent(ac).setAutoCancel(true).build())
-    }
+    private fun durduBildir() = dokunBildir(this, "Akıllı Oda durdu", "Telefon uygulamayı kapattı. Devam etmesi için dokun")
 
-    private fun kanalAc() = getSystemService(NotificationManager::class.java)
-        .createNotificationChannel(NotificationChannel(KANAL, "Arka planda algılama", NotificationManager.IMPORTANCE_LOW))
+    private fun kanalAc() = kanalAc(this)
 
     private fun bildirimKur(): android.app.Notification {
         kanalAc()

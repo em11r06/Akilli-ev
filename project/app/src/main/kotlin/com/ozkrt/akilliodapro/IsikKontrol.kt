@@ -79,6 +79,7 @@ object IsikKontrol {
             try {
                 uyari = ""
                 val m = YolSec.calistir(uzak, Bulut.bagliMi(app), { hazirla(PrizKontrol.ayarlar(app)) }, { Bulut.ampuller(app) }, "Önce ⚙ ayarlardan ampulü ekle", is_)
+                if (m.isNotEmpty()) Gecmis.ekle(app, m)
                 dinleyici?.invoke(true, if (uyari.isEmpty()) m else "$m ($uyari)", sonOkunan)
                 sonuc?.invoke(true)
             } catch (e: Exception) {
