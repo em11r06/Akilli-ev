@@ -78,7 +78,11 @@ class ElServisi : LifecycleService() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (calisiyor) return START_NOT_STICKY
+        if (calisiyor) {
+            try { onPlanaGec() } catch (e: Exception) { } // yeni verilen mikrofon izni servis türüne eklensin
+            SesYonetici.servis(this, true)
+            return START_NOT_STICKY
+        }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             stopSelf()
             return START_NOT_STICKY

@@ -5,11 +5,14 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.provider.Settings
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
@@ -84,6 +87,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (grantResults.isEmpty()) return // istek yarıda kesildi, cevap değil
+        // Mikrofon izni sonradan verildiyse çalışan servis de mikrofonu kilitliyken kullanabilsin
+        if (ElServisi.calisiyor) ContextCompat.startForegroundService(this, Intent(this, ElServisi::class.java))
         if (requestCode == KAMERA_ISTEK) {
             webView.reload()
         }
@@ -112,6 +118,7 @@ class MainActivity : AppCompatActivity() {
         IsikKontrol.dinleyici = { tamam, mesaj, d -> jsCagir("window.isikSonuc && window.isikSonuc($tamam, ${JSONObject.quote(mesaj)}, ${d ?: "null"})") }
         SesYonetici.dinleyici = { tur, veri -> jsCagir("window.olay && window.olay(${JSONObject.quote(tur)}, ${JSONObject.quote(veri)})") }
         SesYonetici.ekran(this, true)
+        pilIzniSor()
         IsikKontrol.durumSor(this)
         PrizKontrol.sonDurum?.let { jsCagir("window.prizDurum && window.prizDurum($it)") }
         jsCagir("window.servisKontrol && window.servisKontrol()")
@@ -130,6 +137,17 @@ class MainActivity : AppCompatActivity() {
         guncelleme.kapat()
         webView.destroy()
         super.onDestroy()
+    }
+
+    /** Samsung ve Honor, pil kısıtlaması olan uygulamayı ekran kilitliyken durdurabiliyor; bir kez sorulur. */
+    @SuppressLint("BatteryLife")
+    private fun pilIzniSor() {
+        if (!ElServisi.calisiyor || prefs.getBoolean("pilSoruldu", false)) return
+        if (getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)) return
+        prefs.edit().putBoolean("pilSoruldu", true).apply()
+        try {
+            startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+        } catch (e: Exception) { }
     }
 
     private fun titretCihaz() {
@@ -226,7 +244,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun arkaPlanIstenen(): Boolean = prefs.getBoolean("arkaPlan", false)
+        fun arkaPlanIstenen(): Boolean = prefs.getBoolean("arkaPlan", true) &&
+            ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
         @JavascriptInterface
         fun arkaPlan(acik: Boolean) {

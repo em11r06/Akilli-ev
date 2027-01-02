@@ -1,2 +1,2 @@
-Işık: L530E ampuller, 9 renk, parlaklık, çift alkış ve ses
-Uygulama içinden güncelleme, yeni logo
+Arka planda çalışma artık baştan açık: el, alkış ve ses ekran kilitliyken de çalışır
+Telefon uygulamayı uyutmasın diye pil izni sorulur
